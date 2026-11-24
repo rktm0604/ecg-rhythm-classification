@@ -47,3 +47,34 @@ export const VIEWS: ViewConfig[] = [
     description: 'AAMI mapping, split protocol, window timing, and risk scoring formulation',
   },
 ];
+
+export interface ModelOverviewMetric {
+  macro_f1: number;
+  accuracy: number;
+}
+
+export interface Phase2SummaryData {
+  total_test_beats: number;
+  total_validation_beats: number;
+  models: {
+    'Random Forest': ModelOverviewMetric;
+    '1D-CNN': ModelOverviewMetric;
+    [key: string]: ModelOverviewMetric;
+  };
+  split_records_count: {
+    fit_records: number;
+    validation_records: number;
+    test_records: number;
+  };
+  fit_records: string[];
+  validation_records: string[];
+  test_records: string[];
+  class_counts: {
+    fit: Record<string, number>;
+    validation: Record<string, number>;
+    test: Record<string, number>;
+    total_corrected: Record<string, number>;
+  };
+  minority_warnings: string[];
+}
+

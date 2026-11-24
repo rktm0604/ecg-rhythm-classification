@@ -4,6 +4,7 @@ import { TopBar } from './components/TopBar';
 import { DisclaimerBanner } from './components/DisclaimerBanner';
 import { Sidebar } from './components/Sidebar';
 import { ViewPlaceholder } from './components/ViewPlaceholder';
+import { OverviewView } from './views/OverviewView';
 
 export const App: React.FC = () => {
   const [activeView, setActiveView] = useState<ViewKey>('overview');
@@ -51,7 +52,11 @@ export const App: React.FC = () => {
 
         {/* View Content */}
         <main className="main-content" tabIndex={-1}>
-          <ViewPlaceholder viewKey={activeView} />
+          {activeView === 'overview' ? (
+            <OverviewView />
+          ) : (
+            <ViewPlaceholder viewKey={activeView} />
+          )}
         </main>
       </div>
     </div>
@@ -59,3 +64,4 @@ export const App: React.FC = () => {
 };
 
 export default App;
+

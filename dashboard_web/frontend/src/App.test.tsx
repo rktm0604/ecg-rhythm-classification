@@ -2,22 +2,65 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import App from './App';
 
+export const mockSummaryData = {
+  total_test_beats: 45673,
+  total_validation_beats: 11731,
+  models: {
+    'Random Forest': {
+      macro_f1: 0.386,
+      accuracy: 0.9444,
+    },
+    '1D-CNN': {
+      macro_f1: 0.2855,
+      accuracy: 0.7335,
+    },
+  },
+  split_records_count: {
+    fit_records: 18,
+    validation_records: 5,
+    test_records: 20,
+  },
+  fit_records: ['106', '108', '109', '112', '114', '115', '116', '121', '122', '124', '201', '203', '207', '209', '215', '220', '223', '230'],
+  validation_records: ['101', '118', '119', '205', '208'],
+  test_records: ['100', '103', '105', '111', '113', '117', '123', '200', '210', '212', '213', '214', '219', '221', '222', '228', '231', '232', '233', '234'],
+  class_counts: {
+    fit: { N: 37966, S: 840, V: 2266, F: 31, Q: 4 },
+    validation: { N: 9717, S: 104, V: 1523, F: 383, Q: 4 },
+    test: { N: 40300, S: 1780, V: 3199, F: 387, Q: 7 },
+    total_corrected: { N: 87983, S: 2724, V: 6988, F: 801, Q: 15 },
+  },
+  minority_warnings: [
+    'Minority-class performance is limited in DS2: F support is 387 and Q support is 7.',
+    'Random Forest achieved 0.00 recall for both F and Q; 1D-CNN achieved 0.00 recall for Q.',
+    'High overall accuracy (RF 94.44%) is dominated by majority class N (40,300 beats, 88.24% of test set).',
+  ],
+};
+
 describe('App Shell, Navigation, and Disclaimer Tests', () => {
   beforeEach(() => {
     vi.stubGlobal(
       'fetch',
-      vi.fn().mockResolvedValue({
-        ok: true,
-        json: async () => ({
-          status: 'healthy',
-          service: 'ecg-rhythm-dashboard-backend',
-          version: '1.0.0',
-          phase2_artifacts_present: true,
-          phase4_artifacts_present: true,
-        }),
+      vi.fn().mockImplementation((url: string) => {
+        if (url.includes('/api/phase2/summary')) {
+          return Promise.resolve({
+            ok: true,
+            json: async () => mockSummaryData,
+          });
+        }
+        return Promise.resolve({
+          ok: true,
+          json: async () => ({
+            status: 'healthy',
+            service: 'ecg-rhythm-dashboard-backend',
+            version: '1.0.0',
+            phase2_artifacts_present: true,
+            phase4_artifacts_present: true,
+          }),
+        });
       })
     );
   });
+
 
   afterEach(() => {
     vi.restoreAllMocks();
