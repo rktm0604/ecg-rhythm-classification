@@ -3,12 +3,12 @@ import { ViewKey } from './types';
 import { TopBar } from './components/TopBar';
 import { DisclaimerBanner } from './components/DisclaimerBanner';
 import { Sidebar } from './components/Sidebar';
-import { ViewPlaceholder } from './components/ViewPlaceholder';
 import { OverviewView } from './views/OverviewView';
 import { ModelComparisonView } from './views/ModelComparisonView';
 import { OfflineVsCausalView } from './views/OfflineVsCausalView';
 import { TestPredictionsView } from './views/TestPredictionsView';
 import { CheckHeartbeatView } from './views/CheckHeartbeatView';
+import { MethodLimitationsView } from './views/MethodLimitationsView';
 
 
 export const App: React.FC = () => {
@@ -63,11 +63,7 @@ export const App: React.FC = () => {
           {activeView === 'causal' && <OfflineVsCausalView />}
           {activeView === 'predictions' && <TestPredictionsView />}
           {activeView === 'analyze' && <CheckHeartbeatView />}
-          {activeView !== 'overview' &&
-            activeView !== 'models' &&
-            activeView !== 'causal' &&
-            activeView !== 'predictions' &&
-            activeView !== 'analyze' && <ViewPlaceholder viewKey={activeView} />}
+          {activeView === 'method' && <MethodLimitationsView />}
 
 
         </main>

@@ -1,0 +1,267 @@
+/* MethodLimitationsView.css - Academic Cream Theme */
+
+.method-limitations-view {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+/* Header */
+.ml-header {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.ml-title-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+
+.ml-title {
+  font-family: var(--font-heading);
+  font-size: var(--font-size-2xl);
+  font-weight: 700;
+  color: var(--color-text);
+  margin: 0;
+}
+
+.ml-subtitle {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  margin: 0;
+  max-width: 900px;
+  line-height: var(--line-height-relaxed);
+}
+
+/* Section Cards */
+.ml-card {
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-default);
+  padding: var(--space-5);
+  box-shadow: var(--shadow-card);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.ml-card-header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.ml-card-title {
+  font-family: var(--font-heading);
+  font-size: var(--font-size-xl);
+  font-weight: 700;
+  color: var(--color-text);
+  margin: 0;
+}
+
+.ml-card-text {
+  font-size: var(--font-size-sm);
+  color: var(--color-text);
+  line-height: var(--line-height-relaxed);
+  margin: 0;
+}
+
+/* Tables */
+.ml-table-responsive {
+  width: 100%;
+  overflow-x: auto;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+}
+
+.ml-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--font-size-xs);
+  text-align: left;
+}
+
+.ml-table th {
+  background-color: var(--color-surface-alt);
+  color: var(--color-text);
+  font-weight: 600;
+  padding: var(--space-3);
+  border-bottom: 1px solid var(--color-border);
+  white-space: nowrap;
+}
+
+.ml-table td {
+  padding: var(--space-3);
+  border-bottom: 1px solid var(--color-border-subtle);
+  color: var(--color-text);
+  vertical-align: middle;
+}
+
+.ml-table tr:last-child td {
+  border-bottom: none;
+}
+
+.ml-table tr:hover td {
+  background-color: rgba(243, 233, 210, 0.4);
+}
+
+/* Formula Highlight Box */
+.formula-box {
+  background-color: var(--color-surface-alt);
+  border: 1px solid var(--color-border);
+  border-left: 4px solid var(--color-primary);
+  border-radius: var(--radius-sm);
+  padding: var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  font-family: var(--font-mono);
+  font-size: var(--font-size-sm);
+  color: var(--color-text);
+}
+
+.formula-title {
+  font-family: var(--font-body);
+  font-weight: 600;
+  font-size: var(--font-size-xs);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--color-primary);
+}
+
+.formula-math {
+  font-size: var(--font-size-base);
+  font-weight: 700;
+  color: var(--color-primary);
+  padding: var(--space-1) 0;
+}
+
+/* 3-Column Component Explanation Grid */
+.components-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-3);
+}
+
+@media (min-width: 768px) {
+  .components-grid {
+    grid-template-columns: 1fr 1fr 1fr;
+  }
+}
+
+.comp-box {
+  background-color: var(--color-surface-alt);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  padding: var(--space-3);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.comp-box-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.comp-box-title {
+  font-weight: 700;
+  font-size: var(--font-size-xs);
+  color: var(--color-text);
+  margin: 0;
+}
+
+.comp-box-weight {
+  font-size: 10px;
+  background-color: rgba(31, 95, 91, 0.12);
+  color: var(--color-primary);
+  padding: 2px 6px;
+  border-radius: var(--radius-sm);
+  font-weight: 600;
+}
+
+.comp-box-desc {
+  font-size: 11px;
+  color: var(--color-text-muted);
+  line-height: var(--line-height-base);
+  margin: 0;
+}
+
+/* Limitations Cards Grid */
+.limitations-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-4);
+}
+
+@media (min-width: 768px) {
+  .limitations-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.limitation-item {
+  background-color: var(--color-surface-alt);
+  border: 1px solid var(--color-border);
+  border-left: 4px solid var(--color-secondary);
+  border-radius: var(--radius-sm);
+  padding: var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.limitation-title {
+  font-weight: 700;
+  font-size: var(--font-size-sm);
+  color: var(--color-text);
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.limitation-desc {
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+  line-height: var(--line-height-relaxed);
+  margin: 0;
+}
+
+/* Callout Box */
+.disclaimer-callout {
+  background-color: var(--color-level-high-bg);
+  border: 1px solid var(--color-level-high);
+  border-radius: var(--radius-default);
+  padding: var(--space-4) var(--space-5);
+  display: flex;
+  gap: var(--space-3);
+  align-items: flex-start;
+}
+
+.disclaimer-callout-icon {
+  color: var(--color-level-high);
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.disclaimer-callout-title {
+  font-family: var(--font-heading);
+  font-size: var(--font-size-base);
+  font-weight: 700;
+  color: var(--color-level-high);
+  margin: 0 0 4px 0;
+}
+
+.disclaimer-callout-text {
+  font-size: var(--font-size-xs);
+  color: var(--color-text);
+  line-height: var(--line-height-relaxed);
+  margin: 0;
+}
