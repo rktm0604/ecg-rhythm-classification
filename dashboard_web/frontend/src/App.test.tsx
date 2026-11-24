@@ -107,6 +107,78 @@ export const mockPredictionsRF = {
   ],
 };
 
+export const mockSamples = {
+  samples: [
+    {
+      id: 'sample-normal-213',
+      label: 'Sample Normal Beat (Record 213, Beat 595)',
+      record: '213',
+      beat_number: 595,
+      true_class: 'N',
+      predicted_class: 'N',
+      rr_prev: 288.0,
+      rr_next: 290.0,
+      rr_local: 289.0,
+      waveform: Array(200).fill(0.1),
+    },
+  ],
+};
+
+export const mockAnalyzeResponse = {
+  model_name: 'Random Forest',
+  experiment: 'phase2_offline',
+  predicted_class: 'N',
+  probabilities: { N: 0.95, S: 0.02, V: 0.02, F: 0.005, Q: 0.005 },
+  normalized_entropy: 0.12,
+  normalized_waveform: Array(200).fill(0.1),
+  waveform_analysis: {
+    r_amplitude: 1.85,
+    polarity: 1,
+    baseline: 0.02,
+    qrs_width_ms: 78.4,
+    qrs_method: 'half_amplitude_width',
+    area_asymmetry: 0.12,
+    hr_prev_bpm: 75.0,
+    hr_next_bpm: 74.5,
+    prematurity_index: 0.99,
+    compensatory_pause_ratio: 1.01,
+    cpr_note: 'Normal sinus cadence (no pause)',
+    quality: {
+      quality_score: 0.92,
+      is_inconclusive: false,
+      inconclusive_reason: '',
+      f_flat: 0.0,
+      f_clip: 0.0,
+      f_noise: 0.04,
+    },
+  },
+  risk: {
+    risk_score: 12.4,
+    risk_level: 'LOW',
+    level_text: 'LOW RISK',
+    level_icon: 'CheckCircle',
+    threshold_label: 'Composite score < 30',
+    confidence_score: 0.81,
+    confidence_level: 'High Confidence',
+    interpretation_note: 'Normal sinus rhythm waveform characteristics within expected baseline tolerances.',
+    components: {
+      model_severity_A: 0.03,
+      rhythm_irregularity_I: 0.05,
+      morphology_deviation_M: 0.10,
+      weights: { severity: 0.60, irregularity: 0.25, morphology: 0.15 },
+      robust_z_scores: { z_amp: 0.2, z_width: 0.1, z_asym: 0.15 },
+    },
+  },
+  model_reliability: {
+    predicted_class: 'N',
+    ds2_precision: 0.958,
+    ds2_recall: 0.996,
+    ds2_f_recall: 0.0,
+    ds2_q_recall: 0.0,
+    low_recall_warning: null,
+  },
+};
+
 export const mockPhase4Comparison = {
   phase4_results: {
     final_test: {
@@ -153,6 +225,18 @@ describe('App Shell, Navigation, and Disclaimer Tests', () => {
     vi.stubGlobal(
       'fetch',
       vi.fn().mockImplementation((url: string) => {
+        if (url.includes('/api/samples')) {
+          return Promise.resolve({
+            ok: true,
+            json: async () => mockSamples,
+          });
+        }
+        if (url.includes('/api/analyze')) {
+          return Promise.resolve({
+            ok: true,
+            json: async () => mockAnalyzeResponse,
+          });
+        }
         if (url.includes('/api/phase4/comparison')) {
           return Promise.resolve({
             ok: true,

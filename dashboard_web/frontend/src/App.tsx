@@ -8,6 +8,7 @@ import { OverviewView } from './views/OverviewView';
 import { ModelComparisonView } from './views/ModelComparisonView';
 import { OfflineVsCausalView } from './views/OfflineVsCausalView';
 import { TestPredictionsView } from './views/TestPredictionsView';
+import { CheckHeartbeatView } from './views/CheckHeartbeatView';
 
 
 export const App: React.FC = () => {
@@ -61,9 +62,12 @@ export const App: React.FC = () => {
           {activeView === 'models' && <ModelComparisonView />}
           {activeView === 'causal' && <OfflineVsCausalView />}
           {activeView === 'predictions' && <TestPredictionsView />}
-          {activeView !== 'overview' && activeView !== 'models' && activeView !== 'causal' && activeView !== 'predictions' && (
-            <ViewPlaceholder viewKey={activeView} />
-          )}
+          {activeView === 'analyze' && <CheckHeartbeatView />}
+          {activeView !== 'overview' &&
+            activeView !== 'models' &&
+            activeView !== 'causal' &&
+            activeView !== 'predictions' &&
+            activeView !== 'analyze' && <ViewPlaceholder viewKey={activeView} />}
 
 
         </main>

@@ -160,3 +160,102 @@ export interface Phase2SummaryData {
   minority_warnings: string[];
 }
 
+export interface SampleBeat {
+  id: string;
+  label: string;
+  record: string;
+  beat_number: number;
+  true_class: string;
+  predicted_class: string;
+  rr_prev: number;
+  rr_next?: number;
+  rr_local: number;
+  waveform: number[];
+}
+
+export interface SamplesResponse {
+  samples: SampleBeat[];
+}
+
+export interface SignalQualityData {
+  quality_score: number;
+  is_inconclusive: boolean;
+  inconclusive_reason: string;
+  f_flat: number;
+  f_clip: number;
+  f_noise: number;
+}
+
+export interface WaveformAnalysisData {
+  r_amplitude: number;
+  polarity: number;
+  baseline: number;
+  qrs_width_ms: number;
+  qrs_method: string;
+  area_asymmetry: number;
+  hr_prev_bpm: number;
+  hr_next_bpm?: number;
+  prematurity_index: number;
+  compensatory_pause_ratio?: number;
+  cpr_note?: string;
+  quality: SignalQualityData;
+}
+
+export interface RiskComponentsData {
+  model_severity_A: number;
+  rhythm_irregularity_I: number;
+  morphology_deviation_M: number;
+  weights: {
+    severity: number;
+    irregularity: number;
+    morphology: number;
+  };
+  robust_z_scores: Record<string, number>;
+}
+
+export interface RiskData {
+  risk_score: number;
+  risk_level: 'LOW' | 'MODERATE' | 'HIGH' | 'INCONCLUSIVE';
+  level_text: string;
+  level_icon: string;
+  threshold_label: string;
+  confidence_score: number;
+  confidence_level: string;
+  interpretation_note: string;
+  components: RiskComponentsData;
+}
+
+export interface ModelReliabilityData {
+  predicted_class: string;
+  ds2_precision: number;
+  ds2_recall: number;
+  ds2_f_recall: number;
+  ds2_q_recall: number;
+  low_recall_warning?: string | null;
+}
+
+export interface SequenceSummaryData {
+  total_beats: number;
+  class_counts: Record<string, number>;
+  ectopic_count: number;
+  ectopic_burden_pct: number;
+  wilson_ci_95: [number, number];
+  mean_hr_bpm: number;
+  sdnn_ms?: number;
+  rmssd_ms?: number;
+  pnn50_pct?: number;
+}
+
+export interface AnalyzeResponse {
+  model_name: string;
+  experiment: string;
+  predicted_class: string;
+  probabilities: Record<string, number>;
+  normalized_entropy: number;
+  normalized_waveform: number[];
+  waveform_analysis: WaveformAnalysisData;
+  risk: RiskData;
+  model_reliability: ModelReliabilityData;
+  sequence_summary?: SequenceSummaryData | null;
+}
+
