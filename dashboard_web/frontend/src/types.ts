@@ -48,12 +48,47 @@ export const VIEWS: ViewConfig[] = [
   },
 ];
 
+export interface ModelComparisonItem {
+  split: string;
+  model: string;
+  macro_f1: number;
+  accuracy: number;
+}
+
+export interface ModelComparisonListResponse {
+  models: string[];
+  comparisons: ModelComparisonItem[];
+}
+
+export interface ClassReportDetail {
+  precision: number;
+  recall: number;
+  'f1-score': number;
+  support: number;
+}
+
+export interface ModelDetailMetrics {
+  macro_f1: number;
+  accuracy: number;
+  report: Record<string, any>;
+  confusion: number[][];
+}
+
+export interface ModelDetailResponse {
+  model_name: string;
+  labels: string[];
+  validation: ModelDetailMetrics;
+  final_test: ModelDetailMetrics;
+}
+
+
 export interface ModelOverviewMetric {
   macro_f1: number;
   accuracy: number;
 }
 
 export interface Phase2SummaryData {
+
   total_test_beats: number;
   total_validation_beats: number;
   models: {

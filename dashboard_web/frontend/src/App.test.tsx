@@ -36,6 +36,63 @@ export const mockSummaryData = {
   ],
 };
 
+export const mockModelsList = {
+  models: ['Random Forest', '1D-CNN', 'Majority baseline', 'RR-only Logistic Regression'],
+  comparisons: [
+    { split: 'DS1 validation', model: 'Random Forest', macro_f1: 0.3992, accuracy: 0.9558 },
+    { split: 'DS1 validation', model: '1D-CNN', macro_f1: 0.3717, accuracy: 0.7516 },
+    { split: 'DS1 validation', model: 'Majority baseline', macro_f1: 0.1812, accuracy: 0.8283 },
+    { split: 'DS1 validation', model: 'RR-only Logistic Regression', macro_f1: 0.2739, accuracy: 0.5017 },
+    { split: 'DS2 final test', model: 'Random Forest', macro_f1: 0.386, accuracy: 0.9444 },
+    { split: 'DS2 final test', model: '1D-CNN', macro_f1: 0.2855, accuracy: 0.7335 },
+    { split: 'DS2 final test', model: 'Majority baseline', macro_f1: 0.1875, accuracy: 0.8824 },
+    { split: 'DS2 final test', model: 'RR-only Logistic Regression', macro_f1: 0.2588, accuracy: 0.467 },
+  ],
+};
+
+export const mockModelDetailRF = {
+  model_name: 'Random Forest',
+  labels: ['N', 'S', 'V', 'F', 'Q'],
+  validation: {
+    macro_f1: 0.3992,
+    accuracy: 0.9558,
+    report: {
+      N: { precision: 0.965, recall: 0.991, 'f1-score': 0.978, support: 9717 },
+      S: { precision: 0.652, recall: 0.144, 'f1-score': 0.236, support: 104 },
+      V: { precision: 0.893, recall: 0.861, 'f1-score': 0.877, support: 1523 },
+      F: { precision: 0.0, recall: 0.0, 'f1-score': 0.0, support: 383 },
+      Q: { precision: 0.0, recall: 0.0, 'f1-score': 0.0, support: 4 },
+      'macro avg': { precision: 0.502, recall: 0.399, 'f1-score': 0.418, support: 11731 },
+    },
+    confusion: [
+      [9630, 8, 79, 0, 0],
+      [89, 15, 0, 0, 0],
+      [205, 0, 1318, 0, 0],
+      [383, 0, 0, 0, 0],
+      [4, 0, 0, 0, 0],
+    ],
+  },
+  final_test: {
+    macro_f1: 0.386,
+    accuracy: 0.9444,
+    report: {
+      N: { precision: 0.958, recall: 0.996, 'f1-score': 0.977, support: 40300 },
+      S: { precision: 0.551, recall: 0.058, 'f1-score': 0.105, support: 1780 },
+      V: { precision: 0.799, recall: 0.903, 'f1-score': 0.848, support: 3199 },
+      F: { precision: 0.0, recall: 0.0, 'f1-score': 0.0, support: 387 },
+      Q: { precision: 0.0, recall: 0.0, 'f1-score': 0.0, support: 7 },
+      'macro avg': { precision: 0.4616, recall: 0.3914, 'f1-score': 0.386, support: 45673 },
+    },
+    confusion: [
+      [40143, 79, 78, 0, 0],
+      [1041, 103, 636, 0, 0],
+      [306, 5, 2888, 0, 0],
+      [378, 0, 9, 0, 0],
+      [6, 0, 1, 0, 0],
+    ],
+  },
+};
+
 describe('App Shell, Navigation, and Disclaimer Tests', () => {
   beforeEach(() => {
     vi.stubGlobal(
@@ -45,6 +102,18 @@ describe('App Shell, Navigation, and Disclaimer Tests', () => {
           return Promise.resolve({
             ok: true,
             json: async () => mockSummaryData,
+          });
+        }
+        if (url.includes('/api/phase2/models/')) {
+          return Promise.resolve({
+            ok: true,
+            json: async () => mockModelDetailRF,
+          });
+        }
+        if (url.includes('/api/phase2/models')) {
+          return Promise.resolve({
+            ok: true,
+            json: async () => mockModelsList,
           });
         }
         return Promise.resolve({
@@ -60,6 +129,7 @@ describe('App Shell, Navigation, and Disclaimer Tests', () => {
       })
     );
   });
+
 
 
   afterEach(() => {

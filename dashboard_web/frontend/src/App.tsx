@@ -5,8 +5,10 @@ import { DisclaimerBanner } from './components/DisclaimerBanner';
 import { Sidebar } from './components/Sidebar';
 import { ViewPlaceholder } from './components/ViewPlaceholder';
 import { OverviewView } from './views/OverviewView';
+import { ModelComparisonView } from './views/ModelComparisonView';
 
 export const App: React.FC = () => {
+
   const [activeView, setActiveView] = useState<ViewKey>('overview');
   const [isSidebarOpenMobile, setIsSidebarOpenMobile] = useState<boolean>(false);
   const [isBackendHealthy, setIsBackendHealthy] = useState<boolean | null>(null);
@@ -52,11 +54,12 @@ export const App: React.FC = () => {
 
         {/* View Content */}
         <main className="main-content" tabIndex={-1}>
-          {activeView === 'overview' ? (
-            <OverviewView />
-          ) : (
+          {activeView === 'overview' && <OverviewView />}
+          {activeView === 'models' && <ModelComparisonView />}
+          {activeView !== 'overview' && activeView !== 'models' && (
             <ViewPlaceholder viewKey={activeView} />
           )}
+
         </main>
       </div>
     </div>
