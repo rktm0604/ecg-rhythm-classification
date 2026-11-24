@@ -10,3 +10,8 @@ __pycache__/
 .env
 .env.*
 !.env.example
+
+# Build and dependencies
+node_modules/
+dist/
+.pytest_cache/
