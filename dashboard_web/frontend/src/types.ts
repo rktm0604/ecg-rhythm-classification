@@ -87,7 +87,34 @@ export interface ModelOverviewMetric {
   accuracy: number;
 }
 
+export interface Phase4PerClassComparison {
+  phase2_f1: number;
+  phase4_f1: number;
+  f1_difference: number;
+  phase2_recall: number;
+  phase4_recall: number;
+  recall_difference: number;
+  support_phase2: number;
+  support_phase4: number;
+}
+
+export interface Phase4ModelComparison {
+  phase2_offline_macro_f1: number;
+  phase4_causal_macro_f1: number;
+  macro_f1_difference_causal_minus_offline: number;
+  phase2_offline_accuracy: number;
+  phase4_causal_accuracy: number;
+  accuracy_difference_causal_minus_offline: number;
+  per_class: Record<string, Phase4PerClassComparison>;
+}
+
+export interface Phase4ComparisonData {
+  phase4_results: Record<string, any>;
+  comparison: Record<string, Phase4ModelComparison>;
+}
+
 export interface Phase2SummaryData {
+
 
   total_test_beats: number;
   total_validation_beats: number;

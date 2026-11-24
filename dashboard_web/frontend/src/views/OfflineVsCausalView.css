@@ -1,0 +1,281 @@
+.offline-causal-view {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  animation: fadeIn 0.2s ease-in-out;
+}
+
+.oc-header {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.oc-title-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+
+.oc-title {
+  font-size: var(--font-size-2xl);
+  font-family: var(--font-heading);
+  color: var(--color-text);
+  margin: 0;
+}
+
+.oc-subtitle {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  margin: 0;
+}
+
+/* Timeline Comparison Diagram Card */
+.timeline-card {
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-default);
+  padding: var(--space-4);
+  box-shadow: var(--shadow-card);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.timeline-diagram-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-4);
+}
+
+@media (max-width: 800px) {
+  .timeline-diagram-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.timeline-box {
+  background-color: var(--color-surface-alt);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  padding: var(--space-3);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.timeline-box-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: var(--font-size-sm);
+  font-weight: 700;
+  color: var(--color-text);
+}
+
+.window-visual {
+  height: 44px;
+  background-color: #EFE6D0;
+  border: 1px dashed var(--color-border);
+  border-radius: 4px;
+  display: flex;
+  position: relative;
+  overflow: hidden;
+  align-items: center;
+}
+
+.window-span {
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.75rem;
+  font-family: var(--font-mono);
+  font-weight: 600;
+}
+
+.window-span-phase2 {
+  width: 100%;
+  background: linear-gradient(90deg, rgba(31, 95, 91, 0.15) 0%, rgba(31, 95, 91, 0.3) 45%, rgba(181, 83, 47, 0.4) 45%, rgba(31, 95, 91, 0.3) 47%, rgba(31, 95, 91, 0.15) 100%);
+  color: var(--color-text);
+}
+
+.window-span-phase4 {
+  width: 100%;
+  background: linear-gradient(90deg, rgba(181, 83, 47, 0.15) 0%, rgba(181, 83, 47, 0.35) 96%, #B5532F 98%, #B5532F 100%);
+  color: var(--color-text);
+}
+
+.r-peak-indicator {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background-color: #B5532F;
+}
+
+.r-peak-indicator-p2 {
+  left: 45%; /* R-90 out of 200 is index 90 = 45% */
+}
+
+.r-peak-indicator-p4 {
+  right: 0; /* R-199..R ends at 100% */
+}
+
+.timeline-specs-list {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+}
+
+.timeline-spec-item {
+  display: flex;
+  justify-content: space-between;
+}
+
+/* Delta Summary Cards */
+.delta-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: var(--space-4);
+}
+
+@media (max-width: 1100px) {
+  .delta-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 600px) {
+  .delta-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.delta-card {
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-default);
+  padding: var(--space-4);
+  box-shadow: var(--shadow-card);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.delta-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.delta-card-title {
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+
+.delta-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-size: 0.75rem;
+  font-family: var(--font-mono);
+  font-weight: 700;
+}
+
+.delta-positive {
+  background-color: #E4F0E6;
+  color: #1F5F5B;
+  border: 1px solid #C4DFC8;
+}
+
+.delta-negative {
+  background-color: #F8E3E1;
+  color: #A63D40;
+  border: 1px solid #EBC6C4;
+}
+
+.delta-neutral {
+  background-color: var(--color-surface-alt);
+  color: var(--color-text-muted);
+  border: 1px solid var(--color-border);
+}
+
+.delta-metric-comparison {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.delta-f1-val {
+  font-size: var(--font-size-2xl);
+  font-family: var(--font-heading);
+  font-weight: 700;
+  color: var(--color-text);
+}
+
+.delta-submetrics {
+  display: flex;
+  justify-content: space-between;
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+  border-top: 1px solid var(--color-border-subtle);
+  padding-top: var(--space-1);
+}
+
+/* Per-Class Comparison Table */
+.per-class-card {
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-default);
+  padding: var(--space-4);
+  box-shadow: var(--shadow-card);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.model-toggle-pills {
+  display: flex;
+  gap: var(--space-1);
+  background-color: var(--color-surface-alt);
+  padding: 2px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--color-border);
+}
+
+.model-pill-btn {
+  padding: 4px 12px;
+  font-size: var(--font-size-xs);
+  font-weight: 500;
+  color: var(--color-text-muted);
+  border-radius: 4px;
+}
+
+.model-pill-btn.active {
+  background-color: var(--color-surface);
+  color: var(--color-primary);
+  font-weight: 600;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+}
+
+.delta-positive-text {
+  color: #1F5F5B;
+  font-weight: 600;
+}
+
+.delta-negative-text {
+  color: #A63D40;
+  font-weight: 600;
+}
+
+.delta-zero-text {
+  color: var(--color-text-muted);
+}

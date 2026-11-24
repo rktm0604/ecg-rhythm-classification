@@ -93,17 +93,65 @@ export const mockModelDetailRF = {
   },
 };
 
+export const mockPhase4Comparison = {
+  phase4_results: {
+    final_test: {
+      'Random Forest': { macro_f1: 0.3784, accuracy: 0.9326 },
+      '1D-CNN': { macro_f1: 0.346, accuracy: 0.8088 },
+    },
+  },
+  comparison: {
+    'Random Forest': {
+      phase2_offline_macro_f1: 0.386,
+      phase4_causal_macro_f1: 0.3784,
+      macro_f1_difference_causal_minus_offline: -0.0076,
+      phase2_offline_accuracy: 0.9444,
+      phase4_causal_accuracy: 0.9326,
+      accuracy_difference_causal_minus_offline: -0.0118,
+      per_class: {
+        N: { phase2_f1: 0.977, phase4_f1: 0.9644, f1_difference: -0.0126, phase2_recall: 0.9961, phase4_recall: 0.9926, recall_difference: -0.0035, support_phase2: 40300, support_phase4: 40319 },
+        S: { phase2_f1: 0.1047, phase4_f1: 0.0903, f1_difference: -0.0144, phase2_recall: 0.0579, phase4_recall: 0.0511, recall_difference: -0.0068, support_phase2: 1780, support_phase4: 1781 },
+        V: { phase2_f1: 0.848, phase4_f1: 0.8375, f1_difference: -0.0105, phase2_recall: 0.9028, phase4_recall: 0.7827, recall_difference: -0.1201, support_phase2: 3199, support_phase4: 3199 },
+        F: { phase2_f1: 0.0, phase4_f1: 0.0, f1_difference: 0.0, phase2_recall: 0.0, phase4_recall: 0.0, recall_difference: 0.0, support_phase2: 387, support_phase4: 387 },
+        Q: { phase2_f1: 0.0, phase4_f1: 0.0, f1_difference: 0.0, phase2_recall: 0.0, phase4_recall: 0.0, recall_difference: 0.0, support_phase2: 7, support_phase4: 7 },
+      },
+    },
+    '1D-CNN': {
+      phase2_offline_macro_f1: 0.2855,
+      phase4_causal_macro_f1: 0.346,
+      macro_f1_difference_causal_minus_offline: 0.0605,
+      phase2_offline_accuracy: 0.7335,
+      phase4_causal_accuracy: 0.8088,
+      accuracy_difference_causal_minus_offline: 0.0753,
+      per_class: {
+        N: { phase2_f1: 0.8463, phase4_f1: 0.8945, f1_difference: 0.0482, phase2_recall: 0.7626, phase4_recall: 0.8282, recall_difference: 0.0656, support_phase2: 40300, support_phase4: 40319 },
+        S: { phase2_f1: 0.0458, phase4_f1: 0.3064, f1_difference: 0.2606, phase2_recall: 0.0539, phase4_recall: 0.4222, recall_difference: 0.3683, support_phase2: 1780, support_phase4: 1781 },
+        V: { phase2_f1: 0.5244, phase4_f1: 0.5252, f1_difference: 0.0008, phase2_recall: 0.8274, phase4_recall: 0.8784, recall_difference: 0.051, support_phase2: 3199, support_phase4: 3199 },
+        F: { phase2_f1: 0.011, phase4_f1: 0.0037, f1_difference: -0.0073, phase2_recall: 0.062, phase4_recall: 0.0052, recall_difference: -0.0568, support_phase2: 387, support_phase4: 387 },
+        Q: { phase2_f1: 0.0, phase4_f1: 0.0, f1_difference: 0.0, phase2_recall: 0.0, phase4_recall: 0.0, recall_difference: 0.0, support_phase2: 7, support_phase4: 7 },
+      },
+    },
+  },
+};
+
 describe('App Shell, Navigation, and Disclaimer Tests', () => {
   beforeEach(() => {
     vi.stubGlobal(
       'fetch',
       vi.fn().mockImplementation((url: string) => {
+        if (url.includes('/api/phase4/comparison')) {
+          return Promise.resolve({
+            ok: true,
+            json: async () => mockPhase4Comparison,
+          });
+        }
         if (url.includes('/api/phase2/summary')) {
           return Promise.resolve({
             ok: true,
             json: async () => mockSummaryData,
           });
         }
+
         if (url.includes('/api/phase2/models/')) {
           return Promise.resolve({
             ok: true,

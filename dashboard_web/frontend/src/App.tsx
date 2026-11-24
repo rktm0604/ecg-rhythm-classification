@@ -6,6 +6,8 @@ import { Sidebar } from './components/Sidebar';
 import { ViewPlaceholder } from './components/ViewPlaceholder';
 import { OverviewView } from './views/OverviewView';
 import { ModelComparisonView } from './views/ModelComparisonView';
+import { OfflineVsCausalView } from './views/OfflineVsCausalView';
+
 
 export const App: React.FC = () => {
 
@@ -56,9 +58,11 @@ export const App: React.FC = () => {
         <main className="main-content" tabIndex={-1}>
           {activeView === 'overview' && <OverviewView />}
           {activeView === 'models' && <ModelComparisonView />}
-          {activeView !== 'overview' && activeView !== 'models' && (
+          {activeView === 'causal' && <OfflineVsCausalView />}
+          {activeView !== 'overview' && activeView !== 'models' && activeView !== 'causal' && (
             <ViewPlaceholder viewKey={activeView} />
           )}
+
 
         </main>
       </div>
