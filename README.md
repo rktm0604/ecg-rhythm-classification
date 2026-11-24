@@ -30,6 +30,49 @@ artifacts/phase4_causal/             Secondary causal experiment and saved outpu
 
 The Phase 2 and Phase 4 directories each contain their training script, experiment configuration, predictions, metrics and RF/CNN/baseline checkpoints. Phase 2's reproducible error-analysis tables and figures are in `artifacts/phase2_corrected/error_analysis/`; see [the analysis report](docs/phase2_error_analysis.md). Phase 4 also contains `feature_timing.md` and `comparison_report.md`. The causal test lives in `tests/` so the documented test command discovers it. The [ML handover](docs/ml_final_handover.md) records checkpoint paths, feature order, tensor shapes, timing, and output interpretation.
 
+## Academic Web Application (`dashboard_web`)
+
+An end-to-end, full-stack academic web application (`dashboard_web/`) is provided for inspecting benchmark artifacts, model comparisons, causal latency, and running interactive heartbeat inferences with clinical risk categorization:
+
+- **Backend:** FastAPI (Python 3.13), stateless architecture, frozen artifact store, CPU-only inference, signal feature extractor, and multi-component 3-level risk engine.
+- **Frontend:** React 18, TypeScript, Vite, Recharts, Lucide Icons, WCAG AA compliant Cream Academic design system (`#FAF3E0` base, `#FFFBF0` surface, `#1F5F5B` primary, `#B5532F` secondary).
+- **Navigation (6 Views):**
+  1. `Overview`: Phase 2 summary metrics (RF Macro-F1 0.3860, Acc 94.44%; CNN Macro-F1 0.2855, Acc 73.35%), mandatory adjacent minority warning, log10/linear class distributions, and 43 record split chips.
+  2. `Model Comparison`: Dual-split DS1 validation vs DS2 test table, 5-class metrics, and interactive 5×5 confusion matrix.
+  3. `Offline vs Causal`: 302.8 ms offline latency vs 0 ms real-time causal timeline, delta cards, and +20 distinct population notice.
+  4. `Test Predictions`: Searchable explorer for all 45,673 test beats with active zero-match guardrail (Q + Record 100).
+  5. `Check a Heartbeat`: Single-beat & sequence analyzer with calibrated probabilities, 200-sample Recharts ECG trace, 3-level Risk Category Badge (`LOW`, `MODERATE`, `HIGH`, `INCONCLUSIVE`), "Why" decomposition formula $R = 100 \cdot (0.60 A + 0.25 I + 0.15 M)$, and signal quality guardrail ($Q < 0.50$).
+  6. `Method & Limitations`: Complete ANSI/AAMI EC57:1998 mapping, de Chazal split justification, mathematical formulations, and clinical caveats.
+
+### Running the Web Application
+
+1. **Start Backend API (Port 8000):**
+```bash
+uvicorn dashboard_web.backend.app.main:app --port 8000
+```
+Interactive Swagger docs are available at `http://localhost:8000/docs`.
+
+2. **Start Frontend Development Server (Port 5173):**
+```bash
+npm --prefix dashboard_web/frontend run dev
+```
+Open `http://localhost:5173` in your browser.
+
+3. **Running Automated Test Suites:**
+```bash
+# Python baseline unit tests (29 tests)
+pytest tests/
+
+# Backend FastAPI & Signal Engine tests (44 tests)
+pytest dashboard_web/backend/tests/
+
+# Frontend Vitest suite (44 tests across 7 suites)
+npm --prefix dashboard_web/frontend test -- --run
+
+# Frontend production build
+npm --prefix dashboard_web/frontend run build
+```
+
 ## AAMI annotation mapping
 
 The shared mapping in `pipeline.py` groups beat symbols into these five labels:
