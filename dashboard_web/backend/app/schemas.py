@@ -1,4 +1,4 @@
-from typing import Any
+from typing import Any, Literal, Optional
 from pydantic import BaseModel, Field
 
 
@@ -101,3 +101,103 @@ class SampleBeat(BaseModel):
 
 class SamplesResponse(BaseModel):
     samples: list[SampleBeat]
+
+
+# Phase 4 Signal & Risk Models
+class SignalQualityData(BaseModel):
+    quality_score: float
+    is_inconclusive: bool
+    inconclusive_reason: str
+    f_flat: float
+    f_clip: float
+    f_noise: float
+
+
+class WaveformAnalysisData(BaseModel):
+    r_amplitude: float
+    polarity: int
+    baseline: float
+    qrs_width_ms: float
+    qrs_method: str
+    area_asymmetry: float
+    hr_prev_bpm: float
+    hr_next_bpm: Optional[float] = None
+    prematurity_index: float
+    compensatory_pause_ratio: Optional[float] = None
+    cpr_note: str
+    quality: SignalQualityData
+
+
+class RiskComponentsData(BaseModel):
+    model_severity_A: float
+    rhythm_irregularity_I: float
+    morphology_deviation_M: float
+    weights: dict[str, float]
+    robust_z_scores: dict[str, float]
+
+
+class RiskData(BaseModel):
+    risk_score: float
+    risk_level: str
+    level_text: str
+    level_icon: str
+    threshold_label: str
+    confidence_score: float
+    confidence_level: str
+    interpretation_note: str
+    components: RiskComponentsData
+
+
+class ModelReliabilityData(BaseModel):
+    predicted_class: str
+    ds2_precision: float
+    ds2_recall: float
+    ds2_f_recall: float
+    ds2_q_recall: float
+    low_recall_warning: Optional[str] = None
+
+
+class SequenceSummaryData(BaseModel):
+    total_beats: int
+    ectopic_count: int
+    ectopic_burden: float
+    class_proportions_with_wilson_95: dict[str, Any]
+    hrv_metrics: dict[str, float]
+    p90_risk_score: float
+    sequence_risk_level: str
+    disclaimer: str
+
+
+class BeatInput(BaseModel):
+    waveform: list[float] = Field(..., description="ECG waveform window of 200 samples")
+    rr_prev: float = Field(..., description="Preceding RR interval in samples (> 0)")
+    rr_next: Optional[float] = Field(None, description="Following RR interval in samples")
+    rr_local: Optional[float] = Field(None, description="Local average RR interval in samples")
+
+
+class AnalyzeRequest(BaseModel):
+    model: Literal["Random Forest", "1D-CNN"] = Field("Random Forest", description="Model architecture")
+    experiment: Literal["phase2_offline", "phase4_causal"] = Field(
+        "phase2_offline", description="Prediction timeline mode"
+    )
+    waveform: Optional[list[float]] = Field(None, description="ECG waveform window of 200 samples")
+    rr_prev: Optional[float] = Field(None, description="Preceding RR interval in samples (> 0)")
+    rr_next: Optional[float] = Field(None, description="Following RR interval in samples (> 0 for Phase 2)")
+    rr_local: Optional[float] = Field(None, description="Local average RR interval in samples")
+    sequence: Optional[list[BeatInput]] = Field(
+        None, description="Optional sequence of up to 50 consecutive beats for burden analysis"
+    )
+
+
+class AnalyzeResponse(BaseModel):
+    model_name: str
+    experiment: str
+    predicted_class: str
+    probabilities: dict[str, float]
+    normalized_entropy: float
+    normalized_waveform: list[float]
+    waveform_analysis: WaveformAnalysisData
+    risk: RiskData
+    model_reliability: ModelReliabilityData
+    sequence_summary: Optional[SequenceSummaryData] = None
+

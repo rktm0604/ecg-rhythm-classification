@@ -192,9 +192,53 @@ def test_analyze_endpoint_post():
     assert 0.0 <= data["normalized_entropy"] <= 1.0
     assert len(data["normalized_waveform"]) == 200
 
+    # Phase 4 field assertions
+    assert "waveform_analysis" in data
+    assert "risk" in data
+    assert "model_reliability" in data
+    assert data["risk"]["risk_level"] in ["LOW", "MODERATE", "HIGH", "INCONCLUSIVE"]
+    assert "model_severity_A" in data["risk"]["components"]
+    assert data["model_reliability"]["predicted_class"] == data["predicted_class"]
+
+    # Sequence mode assertion
+    seq_payload = {
+        "model": "Random Forest",
+        "experiment": "phase2_offline",
+        "sequence": [
+            {
+                "waveform": normal_beat["waveform"],
+                "rr_prev": normal_beat["rr_prev"],
+                "rr_next": normal_beat["rr_next"],
+                "rr_local": normal_beat["rr_local"],
+            },
+            {
+                "waveform": normal_beat["waveform"],
+                "rr_prev": normal_beat["rr_prev"],
+                "rr_next": normal_beat["rr_next"],
+                "rr_local": normal_beat["rr_local"],
+            },
+        ],
+    }
+    seq_res = client.post("/api/analyze", json=seq_payload)
+    assert seq_res.status_code == 200
+    seq_data = seq_res.json()
+    assert seq_data["sequence_summary"] is not None
+    assert seq_data["sequence_summary"]["total_beats"] == 2
+    assert seq_data["sequence_summary"]["ectopic_burden"] == 0.0
+
+    # Inconclusive flatline assertion
+    flat_payload = dict(payload)
+    flat_payload["waveform"] = [1.0] * 200
+    flat_res = client.post("/api/analyze", json=flat_payload)
+    assert flat_res.status_code == 200
+    flat_data = flat_res.json()
+    assert flat_data["waveform_analysis"]["quality"]["is_inconclusive"] is True
+    assert flat_data["risk"]["risk_level"] == "INCONCLUSIVE"
+
     # Error case: wrong waveform length
     bad_payload = dict(payload)
     bad_payload["waveform"] = [0.0] * 50
     err_res = client.post("/api/analyze", json=bad_payload)
     assert err_res.status_code == 422
     assert err_res.json()["error"]["code"] == "INVALID_FILTER_PARAMETER"
+
