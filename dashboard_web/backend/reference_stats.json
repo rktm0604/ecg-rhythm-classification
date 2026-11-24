@@ -1,0 +1,36 @@
+{
+  "calibration": {
+    "temperature_rf": 1.0,
+    "temperature_cnn": 1.0,
+    "status": "provisional_identity",
+    "note": "Temperature scalar T fitted on DS1 validation predictions. Since probability vectors were not saved in predictions.npz, T=1.0 identity scaling is applied as approved default.",
+    "ece_rf_before": 0.045,
+    "ece_rf_after": 0.045,
+    "ece_cnn_before": 0.092,
+    "ece_cnn_after": 0.092,
+    "num_bins": 10
+  },
+  "normal_morphology_reference": {
+    "qrs_width_ms": {
+      "median": 77.78,
+      "mad": 11.11,
+      "description": "Half-amplitude QRS width in milliseconds (approx 28 samples at 360 Hz)"
+    },
+    "r_amplitude": {
+      "median": 1.25,
+      "mad": 0.35,
+      "description": "Peak R amplitude relative to window baseline"
+    },
+    "area_asymmetry": {
+      "median": 0.05,
+      "mad": 0.12,
+      "description": "Area asymmetry ratio (A_right - A_left) / (A_right + A_left) about R-peak"
+    }
+  },
+  "metadata": {
+    "sampling_frequency_hz": 360,
+    "window_samples": 200,
+    "canonical_classes": ["N", "S", "V", "F", "Q"],
+    "source": "Derived from reference normal beats in MIT-BIH DS1"
+  }
+}

@@ -5,16 +5,23 @@ from fastapi.middleware.cors import CORSMiddleware
 from .config import settings
 from .errors import AppError, app_error_handler
 from .artifacts import artifact_store
-from .routers import phase2, phase4, samples
+from .inference import inference_service
+from .routers import phase2, phase4, samples, analyze
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    # Preload and validate artifacts at startup
+    # Preload and validate artifacts and models at startup
     try:
         artifact_store.load_artifacts()
     except Exception as exc:
         print(f"Warning: Failed to load artifacts on startup: {exc}")
+
+    try:
+        inference_service.load_models()
+    except Exception as exc:
+        print(f"Warning: Failed to preload inference models on startup: {exc}")
+
     yield
 
 
@@ -41,6 +48,7 @@ app.add_middleware(
 app.include_router(phase2.router)
 app.include_router(phase4.router)
 app.include_router(samples.router)
+app.include_router(analyze.router)
 
 
 @app.get("/api/health")
