@@ -93,6 +93,20 @@ export const mockModelDetailRF = {
   },
 };
 
+export const mockPredictionsRF = {
+  model: 'Random Forest',
+  total_matching: 45673,
+  total_test_beats: 45673,
+  limit: 1000,
+  offset: 0,
+  available_records: ['100', '103', '105', '111', '113', '117', '123', '200', '210', '212', '213', '214', '219', '221', '222', '228', '231', '232', '233', '234'],
+  available_classes: ['N', 'S', 'V', 'F', 'Q'],
+  rows: [
+    { record: '100', beat_index: 1, true_class: 'N', predicted_class: 'N', correct: true },
+    { record: '100', beat_index: 2, true_class: 'N', predicted_class: 'N', correct: true },
+  ],
+};
+
 export const mockPhase4Comparison = {
   phase4_results: {
     final_test: {
@@ -143,6 +157,12 @@ describe('App Shell, Navigation, and Disclaimer Tests', () => {
           return Promise.resolve({
             ok: true,
             json: async () => mockPhase4Comparison,
+          });
+        }
+        if (url.includes('/api/phase2/predictions')) {
+          return Promise.resolve({
+            ok: true,
+            json: async () => mockPredictionsRF,
           });
         }
         if (url.includes('/api/phase2/summary')) {
@@ -231,6 +251,10 @@ describe('App Shell, Navigation, and Disclaimer Tests', () => {
     // Switch to Model Comparison
     fireEvent.click(modelsBtn);
     expect(screen.getByRole('heading', { level: 2, name: 'Model Comparison' })).toBeInTheDocument();
+
+    // Switch to Test Predictions
+    fireEvent.click(predictionsBtn);
+    expect(screen.getByRole('heading', { level: 2, name: 'Test Predictions' })).toBeInTheDocument();
 
     // Switch to Check a Heartbeat
     fireEvent.click(analyzeBtn);

@@ -87,7 +87,27 @@ export interface ModelOverviewMetric {
   accuracy: number;
 }
 
+export interface PredictionRow {
+  record: string;
+  beat_index: number;
+  true_class: string;
+  predicted_class: string;
+  correct: boolean;
+}
+
+export interface PredictionsResponse {
+  total_matching: number;
+  total_test_beats: number;
+  model: string;
+  limit: number;
+  offset: number;
+  available_records: string[];
+  available_classes: string[];
+  rows: PredictionRow[];
+}
+
 export interface Phase4PerClassComparison {
+
   phase2_f1: number;
   phase4_f1: number;
   f1_difference: number;
