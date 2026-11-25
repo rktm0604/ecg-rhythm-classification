@@ -27,15 +27,10 @@ import {
   SampleBeat,
   SamplesResponse,
 } from '../types';
+import classInfo from '../data/class_info.json';
 import './CheckHeartbeatView.css';
 
-const CLASS_FULL_NAMES: Record<string, string> = {
-  N: 'Normal Sinus Beat',
-  S: 'Supraventricular Ectopic (SVEB)',
-  V: 'Ventricular Ectopic (VEB / PVC)',
-  F: 'Fusion of Ventricular and Normal',
-  Q: 'Unclassifiable / Paced Beat',
-};
+const CLASS_FULL_NAMES: Record<string, string> = classInfo.class_names;
 
 const CLASS_COLORS: Record<string, string> = {
   N: 'var(--color-class-n)',
@@ -508,10 +503,10 @@ export const CheckHeartbeatView: React.FC = () => {
 
                     <div className="entropy-confidence-row">
                       <span>
-                        Entropy $H$: <strong>{analysis.normalized_entropy.toFixed(3)}</strong>
+                        Entropy H: <strong>{analysis.normalized_entropy.toFixed(3)}</strong>
                       </span>
                       <span>
-                        Confidence $C$: <strong>{analysis.risk.confidence_score.toFixed(3)}</strong> (
+                        Confidence C: <strong>{analysis.risk.confidence_score.toFixed(3)}</strong> (
                         {analysis.risk.confidence_level})
                       </span>
                     </div>
@@ -585,10 +580,10 @@ export const CheckHeartbeatView: React.FC = () => {
 
                 <div className="decomp-formula-banner">
                   <span>
-                    <strong>Formula:</strong> $R = 100 \times [0.60 \times A + 0.25 \times I + 0.15 \times M]$
+                    <strong>Formula:</strong> R = 100 × [0.60·A + 0.25·I + 0.15·M]
                   </span>
                   <span>
-                    $R = 100 \times [0.60({analysis.risk.components.model_severity_A.toFixed(2)}) + 0.25({analysis.risk.components.rhythm_irregularity_I.toFixed(2)}) + 0.15({analysis.risk.components.morphology_deviation_M.toFixed(2)})] = {Math.round(analysis.risk.risk_score)}$
+                    R = 100 × [0.60({analysis.risk.components.model_severity_A.toFixed(2)}) + 0.25({analysis.risk.components.rhythm_irregularity_I.toFixed(2)}) + 0.15({analysis.risk.components.morphology_deviation_M.toFixed(2)})] = {Math.round(analysis.risk.risk_score)}
                   </span>
                 </div>
 
@@ -596,21 +591,21 @@ export const CheckHeartbeatView: React.FC = () => {
                   {/* Model Severity A */}
                   <div className="decomp-item-box">
                     <div className="decomp-item-header">
-                      <span className="decomp-item-title">Model Severity ($A$)</span>
+                      <span className="decomp-item-title">Model Severity (A)</span>
                       <span className="decomp-weight-badge">Weight 60%</span>
                     </div>
                     <div className="decomp-item-value tabular-nums">
                       {analysis.risk.components.model_severity_A.toFixed(3)}
                     </div>
                     <p className="decomp-item-desc">
-                      Weighted sum of ectopic probabilities ($P_V \times 1.0 + P_S \times 0.7 + P_F \times 0.6 + P_Q \times 0.5$).
+                      Weighted sum of ectopic probabilities (PV × 1.0 + PS × 0.7 + PF × 0.6 + PQ × 0.5).
                     </p>
                   </div>
 
                   {/* Rhythm Irregularity I */}
                   <div className="decomp-item-box">
                     <div className="decomp-item-header">
-                      <span className="decomp-item-title">Rhythm Irregularity ($I$)</span>
+                      <span className="decomp-item-title">Rhythm Irregularity (I)</span>
                       <span className="decomp-weight-badge">Weight 25%</span>
                     </div>
                     <div className="decomp-item-value tabular-nums">
@@ -627,7 +622,7 @@ export const CheckHeartbeatView: React.FC = () => {
                   {/* Morphology Deviation M */}
                   <div className="decomp-item-box">
                     <div className="decomp-item-header">
-                      <span className="decomp-item-title">Morphology ($M$)</span>
+                      <span className="decomp-item-title">Morphology (M)</span>
                       <span className="decomp-weight-badge">Weight 15%</span>
                     </div>
                     <div className="decomp-item-value tabular-nums">
@@ -649,7 +644,7 @@ export const CheckHeartbeatView: React.FC = () => {
                   </h4>
 
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <span style={{ fontSize: 'var(--font-size-sm)' }}>Quality Metric ($Q$):</span>
+                    <span style={{ fontSize: 'var(--font-size-sm)' }}>Quality Metric (Q):</span>
                     <span
                       className="summary-pill"
                       style={{

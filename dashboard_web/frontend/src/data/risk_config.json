@@ -1,0 +1,39 @@
+{
+  "model_severity_weights": {
+    "N": 0.0,
+    "S": 0.7,
+    "V": 1.0,
+    "F": 0.6,
+    "Q": 0.5
+  },
+  "risk_formula_weights": {
+    "model_severity": 0.60,
+    "rhythm_irregularity": 0.25,
+    "morphology_deviation": 0.15
+  },
+  "thresholds": {
+    "L1": 25.0,
+    "L2": 60.0,
+    "label": "provisional thresholds",
+    "status": "provisional",
+    "note": "Provisional thresholds L1=25, L2=60 approved per Master Prompt Section 6.4 due to absence of DS1 validation scores."
+  },
+  "confidence_cutpoints": {
+    "low": 0.4,
+    "high": 0.7
+  },
+  "signal_quality": {
+    "min_acceptable_score": 0.5,
+    "hf_cutoff_hz": 40.0,
+    "hf_energy_normalization": 0.3,
+    "flatline_delta_threshold": 1e-6,
+    "clipping_margin_fraction": 0.001
+  },
+  "rhythm": {
+    "irregularity_denominator_ln": 0.4054651081081644
+  },
+  "wording": {
+    "disclaimer": "Model-estimated screening level. Not a medical device or diagnosis. Consult a qualified clinician for any health concern.",
+    "low_confidence_high_risk_warning": "High score, low confidence: do not over-interpret"
+  }
+}

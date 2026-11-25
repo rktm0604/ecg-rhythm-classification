@@ -1,0 +1,67 @@
+{
+  "classes": [
+    "N",
+    "S",
+    "V",
+    "F",
+    "Q"
+  ],
+  "class_names": {
+    "N": "Normal and related (N)",
+    "S": "Supraventricular ectopic (S)",
+    "V": "Ventricular ectopic (V)",
+    "F": "Fusion of ventricular and normal (F)",
+    "Q": "Unknown or unclassifiable (Q)"
+  },
+  "class_descriptions": {
+    "N": "Normal sinus beats, left/right bundle branch blocks, atrial escape, nodal escape",
+    "S": "Atrial premature, aberrated atrial premature, nodal premature, supraventricular premature",
+    "V": "Premature ventricular contraction, ventricular escape",
+    "F": "Fusion of ventricular and normal beat",
+    "Q": "Paced beat, fusion of paced and normal, unclassifiable beat"
+  },
+  "symbol_map": {
+    "N": [
+      "L",
+      "N",
+      "R",
+      "e",
+      "j"
+    ],
+    "S": [
+      "A",
+      "J",
+      "S",
+      "a"
+    ],
+    "V": [
+      "E",
+      "V"
+    ],
+    "F": [
+      "F"
+    ],
+    "Q": [
+      "/",
+      "Q",
+      "f"
+    ]
+  },
+  "raw_label_map": {
+    "N": "N",
+    "L": "N",
+    "R": "N",
+    "e": "N",
+    "j": "N",
+    "A": "S",
+    "a": "S",
+    "J": "S",
+    "S": "S",
+    "V": "V",
+    "E": "V",
+    "F": "F",
+    "/": "Q",
+    "f": "Q",
+    "Q": "Q"
+  }
+}

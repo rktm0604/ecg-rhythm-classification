@@ -18,15 +18,10 @@ import {
   RefreshCw,
 } from 'lucide-react';
 import { Phase2SummaryData } from '../types';
+import classInfo from '../data/class_info.json';
 import './OverviewView.css';
 
-const CLASS_DESCRIPTIONS: Record<string, string> = {
-  N: 'Normal & Bundle Branch Blocks',
-  S: 'Supraventricular Ectopic (APC, Nodal)',
-  V: 'Ventricular Ectopic (PVC)',
-  F: 'Fusion of Ventricular & Normal',
-  Q: 'Paced or Unclassifiable',
-};
+const CLASS_DESCRIPTIONS: Record<string, string> = classInfo.class_names;
 
 export const OverviewView: React.FC = () => {
   const [data, setData] = useState<Phase2SummaryData | null>(null);
@@ -198,7 +193,7 @@ export const OverviewView: React.FC = () => {
                   <span>20 Test</span>
                 </div>
                 <div className="metric-note">
-                  Excludes 4 paced records (102, 104, 107, 217) and corrupted 204.
+                  Excludes 4 paced records (102, 104, 107, 217) and 1 subject-overlap record (202).
                 </div>
               </div>
             </div>

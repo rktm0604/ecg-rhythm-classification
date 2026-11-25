@@ -204,11 +204,11 @@ describe('OfflineVsCausalView Component Tests', () => {
     });
 
     // Canonical classes in table
-    expect(screen.getByText('Normal & Bundle Branch Blocks')).toBeInTheDocument();
-    expect(screen.getByText('Supraventricular Ectopic')).toBeInTheDocument();
-    expect(screen.getByText('Ventricular Ectopic')).toBeInTheDocument();
-    expect(screen.getByText('Fusion of Ventricular & Normal')).toBeInTheDocument();
-    expect(screen.getByText('Paced or Unclassifiable')).toBeInTheDocument();
+    expect(screen.getByText('Normal and related (N)')).toBeInTheDocument();
+    expect(screen.getByText('Supraventricular ectopic (S)')).toBeInTheDocument();
+    expect(screen.getByText('Ventricular ectopic (V)')).toBeInTheDocument();
+    expect(screen.getByText('Fusion of ventricular and normal (F)')).toBeInTheDocument();
+    expect(screen.getByText('Unknown or unclassifiable (Q)')).toBeInTheDocument();
 
     // Verify supports
     expect(screen.getByText('40,300')).toBeInTheDocument();

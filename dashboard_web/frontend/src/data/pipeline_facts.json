@@ -1,0 +1,120 @@
+{
+  "sampling_frequency_hz": 360,
+  "records": {
+    "total_mitdb_records": 48,
+    "evaluated_records_count": 43,
+    "excluded_records_count": 5,
+    "excluded_records": [
+      "102",
+      "104",
+      "107",
+      "202",
+      "217"
+    ],
+    "exclusion_reasons": {
+      "paced": [
+        "102",
+        "104",
+        "107",
+        "217"
+      ],
+      "subject_overlap": [
+        "202"
+      ]
+    },
+    "split_description": "patient-independent DS1/DS2-style split adapted from de Chazal et al. (2004)",
+    "splits": {
+      "ds1_fit": [
+        "106",
+        "108",
+        "109",
+        "112",
+        "114",
+        "115",
+        "116",
+        "121",
+        "122",
+        "124",
+        "201",
+        "203",
+        "207",
+        "209",
+        "215",
+        "220",
+        "223",
+        "230"
+      ],
+      "ds1_val": [],
+      "ds2_test": [
+        "100",
+        "103",
+        "105",
+        "111",
+        "113",
+        "117",
+        "123",
+        "200",
+        "210",
+        "212",
+        "213",
+        "214",
+        "219",
+        "221",
+        "222",
+        "228",
+        "231",
+        "232",
+        "233",
+        "234"
+      ]
+    }
+  },
+  "windows": {
+    "phase2_offline": {
+      "pre_r_samples": 90,
+      "r_peak_sample_index": 90,
+      "post_r_samples": 109,
+      "total_samples": 200,
+      "duration_ms": 555.6,
+      "post_r_delay_ms": 302.8,
+      "range_notation": "[R-90..R+109]",
+      "description": "Standard offline/delayed window (90 samples before R, 109 after R, 200 total)"
+    },
+    "phase4_causal": {
+      "pre_r_samples": 199,
+      "post_r_samples": 0,
+      "total_samples": 200,
+      "duration_ms": 555.6,
+      "post_r_delay_ms": 0.0,
+      "range_notation": "[R-199..R]",
+      "description": "Strictly causal window ending exactly at the detected R-peak"
+    }
+  },
+  "models": {
+    "random_forest": {
+      "name": "Random Forest",
+      "macro_f1_ds2": 0.386,
+      "accuracy_ds2": 0.9444,
+      "macro_f1_ds1_val": 0.5487,
+      "accuracy_ds1_val": 0.9431
+    },
+    "cnn_1d": {
+      "name": "1D-CNN",
+      "macro_f1_ds2": 0.2855,
+      "accuracy_ds2": 0.7335,
+      "macro_f1_ds1_val": 0.4077,
+      "accuracy_ds1_val": 0.8174
+    },
+    "majority_baseline": {
+      "name": "Majority Baseline",
+      "macro_f1_ds2": 0.1873,
+      "accuracy_ds2": 0.8824
+    },
+    "rr_baseline": {
+      "name": "RR-only Logistic Regression",
+      "macro_f1_ds2": 0.2312,
+      "accuracy_ds2": 0.881
+    }
+  },
+  "disclaimer": "Academic research prototype. Not a medical device. Not for diagnosis, screening, or treatment."
+}

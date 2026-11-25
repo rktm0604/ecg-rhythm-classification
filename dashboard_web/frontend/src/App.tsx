@@ -9,6 +9,7 @@ import { OfflineVsCausalView } from './views/OfflineVsCausalView';
 import { TestPredictionsView } from './views/TestPredictionsView';
 import { CheckHeartbeatView } from './views/CheckHeartbeatView';
 import { MethodLimitationsView } from './views/MethodLimitationsView';
+import { ErrorBoundary } from './components/ErrorBoundary';
 
 
 export const App: React.FC = () => {
@@ -56,16 +57,41 @@ export const App: React.FC = () => {
         {/* Persistent Academic & Clinical Disclaimer */}
         <DisclaimerBanner />
 
-        {/* View Content */}
+        {/* View Content with Error Boundary & Screen Reader Announcements */}
         <main className="main-content" tabIndex={-1}>
-          {activeView === 'overview' && <OverviewView />}
-          {activeView === 'models' && <ModelComparisonView />}
-          {activeView === 'causal' && <OfflineVsCausalView />}
-          {activeView === 'predictions' && <TestPredictionsView />}
-          {activeView === 'analyze' && <CheckHeartbeatView />}
-          {activeView === 'method' && <MethodLimitationsView />}
-
-
+          <div className="sr-only" aria-live="polite" aria-atomic="true">
+            Viewing {activeView} view
+          </div>
+          {activeView === 'overview' && (
+            <ErrorBoundary viewName="Overview">
+              <OverviewView />
+            </ErrorBoundary>
+          )}
+          {activeView === 'models' && (
+            <ErrorBoundary viewName="Model Comparison">
+              <ModelComparisonView />
+            </ErrorBoundary>
+          )}
+          {activeView === 'causal' && (
+            <ErrorBoundary viewName="Offline vs Causal Comparison">
+              <OfflineVsCausalView />
+            </ErrorBoundary>
+          )}
+          {activeView === 'predictions' && (
+            <ErrorBoundary viewName="Test Predictions">
+              <TestPredictionsView />
+            </ErrorBoundary>
+          )}
+          {activeView === 'analyze' && (
+            <ErrorBoundary viewName="Check a Heartbeat">
+              <CheckHeartbeatView />
+            </ErrorBoundary>
+          )}
+          {activeView === 'method' && (
+            <ErrorBoundary viewName="Method & Limitations">
+              <MethodLimitationsView />
+            </ErrorBoundary>
+          )}
         </main>
       </div>
     </div>

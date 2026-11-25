@@ -34,20 +34,20 @@ def test_model_severity_weights(engine):
     # Pure N: severity = 0.0
     assert engine.compute_model_severity({"N": 1.0, "S": 0.0, "V": 0.0, "F": 0.0, "Q": 0.0}) == 0.0
 
-    # Pure V: severity = 0.90
+    # Pure V: severity = 1.00
     assert pytest.approx(
         engine.compute_model_severity({"N": 0.0, "S": 0.0, "V": 1.0, "F": 0.0, "Q": 0.0}), abs=1e-5
-    ) == 0.90
+    ) == 1.00
 
-    # Pure S: severity = 0.50
+    # Pure S: severity = 0.70
     assert pytest.approx(
         engine.compute_model_severity({"N": 0.0, "S": 1.0, "V": 0.0, "F": 0.0, "Q": 0.0}), abs=1e-5
-    ) == 0.50
+    ) == 0.70
 
-    # Pure F: severity = 0.70
+    # Pure F: severity = 0.60
     assert pytest.approx(
         engine.compute_model_severity({"N": 0.0, "S": 0.0, "V": 0.0, "F": 1.0, "Q": 0.0}), abs=1e-5
-    ) == 0.70
+    ) == 0.60
 
     # Pure Q: severity = 0.50
     assert pytest.approx(

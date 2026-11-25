@@ -1,9 +1,9 @@
 {
   "model_severity_weights": {
     "N": 0.0,
-    "S": 0.5,
-    "V": 0.9,
-    "F": 0.7,
+    "S": 0.7,
+    "V": 1.0,
+    "F": 0.6,
     "Q": 0.5
   },
   "risk_formula_weights": {

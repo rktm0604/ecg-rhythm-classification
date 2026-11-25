@@ -9,17 +9,11 @@ import {
 } from 'lucide-react';
 
 import { Phase4ComparisonData } from '../types';
+import classInfo from '../data/class_info.json';
 import './OfflineVsCausalView.css';
 
-const CLASS_DESCRIPTIONS: Record<string, string> = {
-  N: 'Normal & Bundle Branch Blocks',
-  S: 'Supraventricular Ectopic',
-  V: 'Ventricular Ectopic',
-  F: 'Fusion of Ventricular & Normal',
-  Q: 'Paced or Unclassifiable',
-};
-
-const CLASS_LABELS = ['N', 'S', 'V', 'F', 'Q'];
+const CLASS_DESCRIPTIONS: Record<string, string> = classInfo.class_names;
+const CLASS_LABELS = classInfo.classes;
 
 export const OfflineVsCausalView: React.FC = () => {
   const [data, setData] = useState<Phase4ComparisonData | null>(null);

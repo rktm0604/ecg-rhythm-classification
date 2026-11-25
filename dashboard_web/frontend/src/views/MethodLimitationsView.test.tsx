@@ -38,7 +38,7 @@ describe('MethodLimitationsView Component Tests', () => {
 
     // Verify excluded records note
     expect(screen.getByText(/Excluded Paced Records:/i)).toBeInTheDocument();
-    expect(screen.getByText(/102, 104, 107, 217/i)).toBeInTheDocument();
+    expect(screen.getAllByText(/102, 104, 107, 217/i).length).toBeGreaterThanOrEqual(1);
   });
 
   it('renders Section 2: de Chazal et al. Record Partition Protocol', () => {
@@ -52,7 +52,7 @@ describe('MethodLimitationsView Component Tests', () => {
     ).toBeInTheDocument();
 
     expect(
-      screen.getByText(/de Chazal, O'Dwyer, and Reilly \(IEEE TBME, 2004\)/i)
+      screen.getByText(/de Chazal et al\. \(2004\)/i)
     ).toBeInTheDocument();
 
     // Verify split partition record counts and beats
@@ -105,10 +105,10 @@ describe('MethodLimitationsView Component Tests', () => {
     expect(screen.getByText('Weight 25%')).toBeInTheDocument();
     expect(screen.getByText('Weight 15%')).toBeInTheDocument();
 
-    // Check 3 risk tiers
-    expect(screen.getByText(/LOW Risk \(R < 30\)/i)).toBeInTheDocument();
-    expect(screen.getByText(/MODERATE Risk \(30 ≤ R ≤ 70\)/i)).toBeInTheDocument();
-    expect(screen.getByText(/HIGH Risk \(R > 70\)/i)).toBeInTheDocument();
+    // Check 3 risk tiers (provisional thresholds 25 / 60)
+    expect(screen.getByText(/LOW Risk \(R < 25\)/i)).toBeInTheDocument();
+    expect(screen.getByText(/MODERATE Risk \(25 ≤ R < 60\)/i)).toBeInTheDocument();
+    expect(screen.getByText(/HIGH Risk \(R ≥ 60\)/i)).toBeInTheDocument();
   });
 
   it('renders Section 5: Technical Limitations and Mandatory Disclaimer', () => {
@@ -124,7 +124,7 @@ describe('MethodLimitationsView Component Tests', () => {
     expect(screen.getByText('Extreme Class Imbalance')).toBeInTheDocument();
     expect(screen.getByText('Zero Recall on Minority Classes (F & Q)')).toBeInTheDocument();
     expect(screen.getByText('Single-Lead Representation (MLII)')).toBeInTheDocument();
-    expect(screen.getByText('Inconclusive Quality Guardrail ($Q < 0.50$)')).toBeInTheDocument();
+    expect(screen.getByText('Inconclusive Quality Guardrail (Q < 0.50)')).toBeInTheDocument();
 
     // Mandatory disclaimer alert
     const disclaimer = screen.getByRole('alert');

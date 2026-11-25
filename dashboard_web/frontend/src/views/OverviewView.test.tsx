@@ -101,11 +101,11 @@ describe('OverviewView Component Tests', () => {
     render(<OverviewView />);
 
     await waitFor(() => {
-      expect(screen.getByText('Normal & Bundle Branch Blocks')).toBeInTheDocument();
-      expect(screen.getByText('Supraventricular Ectopic (APC, Nodal)')).toBeInTheDocument();
-      expect(screen.getByText('Ventricular Ectopic (PVC)')).toBeInTheDocument();
-      expect(screen.getByText('Fusion of Ventricular & Normal')).toBeInTheDocument();
-      expect(screen.getByText('Paced or Unclassifiable')).toBeInTheDocument();
+      expect(screen.getByText('Normal and related (N)')).toBeInTheDocument();
+      expect(screen.getByText('Supraventricular ectopic (S)')).toBeInTheDocument();
+      expect(screen.getByText('Ventricular ectopic (V)')).toBeInTheDocument();
+      expect(screen.getByText('Fusion of ventricular and normal (F)')).toBeInTheDocument();
+      expect(screen.getByText('Unknown or unclassifiable (Q)')).toBeInTheDocument();
     });
 
     // Verify test counts

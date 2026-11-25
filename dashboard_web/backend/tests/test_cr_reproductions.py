@@ -43,17 +43,16 @@ def test_reproduce_cr02_sample_beats_presets_duplicates():
 
 
 def test_reproduce_cr06_risk_weights_config_discrepancy():
-    """CR-06: The 'Why' panel rendered formula claims A = 1.0*V + 0.7*S + 0.6*F + 0.5*Q,
-    but risk_config.json uses V=0.9, S=0.5, F=0.7, Q=0.5."""
+    """CR-06: Verify model severity weights in risk_config.json match approved Decision D1 (V=1.0, S=0.7, F=0.6, Q=0.5)."""
     config_file = REPO_ROOT / "dashboard_web" / "backend" / "risk_config.json"
     with open(config_file, "r") as f:
         cfg = json.load(f)
 
     weights = cfg["model_severity_weights"]
-    # OBSERVED: weights in config are V=0.9, S=0.5, F=0.7, Q=0.5
-    assert weights["V"] == 0.9
-    assert weights["S"] == 0.5
-    assert weights["F"] == 0.7
+    # Single source of truth matches Decision D1:
+    assert weights["V"] == 1.0
+    assert weights["S"] == 0.7
+    assert weights["F"] == 0.6
     assert weights["Q"] == 0.5
     # For probabilities V=0.02, S=0.01, F=0.007, Q=0.0:
     # Config gives: 0.02*0.9 + 0.01*0.5 + 0.007*0.7 = 0.018 + 0.005 + 0.0049 = 0.0279 (~0.028)
@@ -140,8 +139,9 @@ def test_reproduce_cr12_record_count_and_corrupted_204():
     with open(overview_file, "r") as f:
         overview_text = f.read()
 
-    # OBSERVED: 'corrupted 204' was hardcoded in OverviewView.tsx
-    assert "corrupted 204" in overview_text
+    # VERIFIED: 'corrupted 204' has been removed from OverviewView.tsx
+    assert "corrupted 204" not in overview_text
+    assert "1 subject-overlap record (202)" in overview_text
 
     # Reconcile true record split counts from experiment_config.json:
     config_file = REPO_ROOT / "artifacts" / "phase2_corrected" / "experiment_config.json"

@@ -151,8 +151,9 @@ export const MethodLimitationsView: React.FC = () => {
           collapse when evaluated on unseen patients.
         </p>
         <p className="ml-card-text">
-          To ensure strict generalization rigor, this project adheres to the benchmark division established by{' '}
-          <strong>de Chazal, O'Dwyer, and Reilly (IEEE TBME, 2004)</strong>, partitioning the 44 MIT-BIH records by patient:
+          To ensure strict generalization rigor, this project employs a{' '}
+          <strong>patient-independent DS1/DS2-style split adapted from de Chazal et al. (2004)</strong>,
+          evaluating 43 MIT-BIH records (excluding 4 paced records: 102, 104, 107, 217 and 1 subject-overlap record: 202):
         </p>
 
         <div className="ml-table-responsive">
@@ -173,7 +174,7 @@ export const MethodLimitationsView: React.FC = () => {
                 </td>
                 <td>18 Records</td>
                 <td style={{ fontFamily: 'var(--font-mono)', fontSize: '11px' }}>
-                  106, 108, 109, 112, 114, 115, 116, 121, 122, 124, 201, 203, 207, 209, 215, 220, 223, 230
+                  101, 106, 108, 109, 112, 114, 115, 116, 118, 119, 121, 122, 124, 203, 205, 207, 208, 209
                 </td>
                 <td className="tabular-nums" style={{ fontFamily: 'var(--font-mono)' }}>
                   37,966 beats
@@ -186,7 +187,7 @@ export const MethodLimitationsView: React.FC = () => {
                 </td>
                 <td>5 Records</td>
                 <td style={{ fontFamily: 'var(--font-mono)', fontSize: '11px' }}>
-                  101, 118, 119, 205, 208
+                  113, 117, 123, 212, 214
                 </td>
                 <td className="tabular-nums" style={{ fontFamily: 'var(--font-mono)' }}>
                   11,731 beats
@@ -199,7 +200,7 @@ export const MethodLimitationsView: React.FC = () => {
                 </td>
                 <td>20 Records</td>
                 <td style={{ fontFamily: 'var(--font-mono)', fontSize: '11px' }}>
-                  100, 103, 105, 111, 113, 117, 123, 200, 210, 212, 213, 214, 219, 221, 222, 228, 231, 232, 233, 234
+                  100, 103, 105, 111, 200, 201, 210, 213, 215, 219, 220, 221, 222, 223, 228, 230, 231, 232, 233, 234
                 </td>
                 <td className="tabular-nums" style={{ fontFamily: 'var(--font-mono)' }}>
                   45,673 beats
@@ -263,7 +264,7 @@ export const MethodLimitationsView: React.FC = () => {
             <p className="comp-box-desc">
               <strong>Preprocessing:</strong> Per-beat z-score standardization z = (x - μ) / (σ + 10⁻⁸).
               <br />
-              <strong>Downsampling:</strong> 30-sample linear interpolation for Random Forest inputs matching
+              <strong>Downsampling:</strong> 30-sample linear interpolation for Random Forest inputs matching{' '}
               <code>pipeline.py</code>.
               <br />
               <strong>RR Features:</strong> Pre-RR, post-RR (offline only), and local average RR.
@@ -332,7 +333,7 @@ export const MethodLimitationsView: React.FC = () => {
             <p className="comp-box-desc">
               Robust z-score deviations from DS1 normal beat reference distributions:
               <br />
-              <strong>{"z = (x - median) / (IQR / 1.349)"}</strong>
+              <strong>{"z = |x - median| / (1.4826 × MAD)"}</strong>
               <br />
               combining R-peak amplitude (z_amp), QRS width (z_width), and area asymmetry (z_asym).
             </p>
@@ -342,7 +343,7 @@ export const MethodLimitationsView: React.FC = () => {
         <div className="components-grid" style={{ marginTop: 'var(--space-2)' }}>
           <div className="comp-box">
             <span className="comp-box-title" style={{ color: 'var(--color-level-low)' }}>
-              {"LOW Risk (R < 30)"}
+              {"LOW Risk (R < 25) · Provisional"}
             </span>
             <p className="comp-box-desc">
               Normal sinus cadence, standard QRS morphology, low ectopic probability. Routine monitoring recommended.
@@ -351,7 +352,7 @@ export const MethodLimitationsView: React.FC = () => {
 
           <div className="comp-box">
             <div className="comp-box-title" style={{ color: 'var(--color-level-moderate)' }}>
-              {"MODERATE Risk (30 ≤ R ≤ 70)"}
+              {"MODERATE Risk (25 ≤ R < 60) · Provisional"}
             </div>
             <p className="comp-box-desc">
               Isolated supraventricular ectopy, mild prematurity, or borderline morphology widening. Clinical review advised.
@@ -360,7 +361,7 @@ export const MethodLimitationsView: React.FC = () => {
 
           <div className="comp-box">
             <div className="comp-box-title" style={{ color: 'var(--color-level-high)' }}>
-              {"HIGH Risk (R > 70)"}
+              {"HIGH Risk (R ≥ 60) · Provisional"}
             </div>
             <p className="comp-box-desc">
               Frequent ventricular ectopy (VEB), marked QRS prolongation, full compensatory pause. Prompt evaluation required.
@@ -384,7 +385,7 @@ export const MethodLimitationsView: React.FC = () => {
               <AlertTriangle size={16} /> Extreme Class Imbalance
             </h4>
             <p className="limitation-desc">
-              The MIT-BIH test set is severely dominated by normal sinus rhythm ($N = 40,300$, $88.24\%$). Consequently,
+              The MIT-BIH test set is severely dominated by normal sinus rhythm (N = 40,300, 88.24%). Consequently,
               overall accuracy (e.g. RF 94.44%) is heavily skewed by the majority class and must never be reported without
               the macro-averaged F1 score (0.3860).
             </p>
@@ -395,7 +396,7 @@ export const MethodLimitationsView: React.FC = () => {
               <AlertTriangle size={16} /> Zero Recall on Minority Classes (F & Q)
             </h4>
             <p className="limitation-desc">
-              Due to scarce training examples (only 31 F beats and 4 Q beats in DS1 fit), the Random Forest model achieved
+              Due to scarce training examples (only 31 F beats and 4 Q beats in DS1 fit), the Random Forest model achieved{' '}
               <strong>0.00 recall for both F and Q</strong> on DS2 test beats, and 1D-CNN achieved 0.00 recall for Q. The
               application displays mandatory low-recall warnings when such beats are suspected.
             </p>
@@ -414,7 +415,7 @@ export const MethodLimitationsView: React.FC = () => {
 
           <div className="limitation-item">
             <h4 className="limitation-title">
-              <AlertTriangle size={16} /> Inconclusive Quality Guardrail ($Q &lt; 0.50$)
+              <AlertTriangle size={16} /> Inconclusive Quality Guardrail (Q &lt; 0.50)
             </h4>
             <p className="limitation-desc">
               When baseline wander, saturation clipping, or high-frequency muscle noise degrades the signal quality below

@@ -261,7 +261,7 @@ describe('CheckHeartbeatView Component Tests', () => {
     expect(screen.getByText('LOW RISK')).toBeInTheDocument();
     expect(screen.getByText('12')).toBeInTheDocument(); // risk score
     expect(screen.getByText('/ 100')).toBeInTheDocument();
-    expect(screen.getByText(/Normal Sinus Beat/i)).toBeInTheDocument();
+    expect(screen.getByText(/Normal and related \(N\)/i)).toBeInTheDocument();
     expect(screen.getByText('0.115')).toBeInTheDocument(); // entropy
 
     // Probability bars
@@ -296,11 +296,11 @@ describe('CheckHeartbeatView Component Tests', () => {
     render(<CheckHeartbeatView />);
 
     await waitFor(() => {
-      expect(screen.getByText(/Model Severity \(\$A\$\)/i)).toBeInTheDocument();
+      expect(screen.getByText(/Model Severity \(A\)/i)).toBeInTheDocument();
     });
 
-    expect(screen.getByText(/Rhythm Irregularity \(\$I\$\)/i)).toBeInTheDocument();
-    expect(screen.getByText(/Morphology \(\$M\$\)/i)).toBeInTheDocument();
+    expect(screen.getByText(/Rhythm Irregularity \(I\)/i)).toBeInTheDocument();
+    expect(screen.getByText(/Morphology \(M\)/i)).toBeInTheDocument();
     expect(screen.getByText(/Weight 60%/i)).toBeInTheDocument();
     expect(screen.getByText(/Weight 25%/i)).toBeInTheDocument();
     expect(screen.getByText(/Weight 15%/i)).toBeInTheDocument();
