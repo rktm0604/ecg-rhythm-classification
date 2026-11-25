@@ -13,6 +13,7 @@ import math
 import wave
 import numpy as np
 import pytest
+import json
 from fastapi.testclient import TestClient
 
 from dashboard_web.backend.app.main import app
@@ -110,9 +111,13 @@ def test_w13_w14_w15_recommendation_v1_limitations():
         "duration_seconds": 10.0,
     }
     rec = recommendation_engine.evaluate(mock_summary)
-    # Capture R2 behavior
-    assert rec["triage_tier"] == "ELECTIVE_CLINICAL_REVIEW"
-    # Demonstrating the presence of words to be replaced in R3:
-    assert any("Frequent" in r for r in rec["clinical_rationale"])
-    assert "Within 1 to 2 weeks" in rec["recommended_timeframe"]
-    assert "cardiologist" in rec["primary_action"].lower()
+    # Verified R3-2 v2 behavior:
+    assert rec["tier_id"] == "T2"
+    assert rec["next_step"]["index"] == 1
+    assert rec["next_step"]["label"] == "Keep your report"
+    # Demonstrating the total removal of clinical over-reach words in R3:
+    all_text = json.dumps(rec).lower()
+    assert "frequent" not in all_text
+    assert "within 1 to 2 weeks" not in all_text
+    assert "cardiologist" not in all_text
+    assert "holter" not in all_text

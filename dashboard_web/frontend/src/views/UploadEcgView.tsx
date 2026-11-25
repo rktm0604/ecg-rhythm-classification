@@ -10,6 +10,7 @@ import {
   ChevronLeft,
   FileAudio,
   ShieldAlert,
+  Info,
 } from 'lucide-react';
 import {
   EcgAnalyzeResponse,
@@ -51,9 +52,11 @@ export const UploadEcgView: React.FC<UploadEcgViewProps> = ({ onOpenBeatInCheckH
   const [selectedBeatIdx, setSelectedBeatIdx] = useState<number>(0);
 
   // Step 5: Symptom Checklist & Dynamic Recommendations
-  const [selectedSymptoms, setSelectedSymptoms] = useState<string[]>([]);
+  const [urgentSymptoms, setUrgentSymptoms] = useState<string[]>([]);
+  const [nonurgentSymptoms, setNonurgentSymptoms] = useState<string[]>([]);
   const [recommendation, setRecommendation] = useState<RecommendationResponse | null>(null);
   const [isUpdatingRec, setIsUpdatingRec] = useState<boolean>(false);
+  const [recError, setRecError] = useState<string | null>(null);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -150,7 +153,9 @@ export const UploadEcgView: React.FC<UploadEcgViewProps> = ({ onOpenBeatInCheckH
       setDetectedPeaks(peaks);
       setOriginalPeaks(peaks);
       setRecommendation(analyzeJson.recommendation || null);
-      setSelectedSymptoms([]);
+      setUrgentSymptoms([]);
+      setNonurgentSymptoms([]);
+      setRecError(null);
       setSelectedBeatIdx(0);
       setCurrentStep(2); // Advance to Step 2
     } catch (err: unknown) {
@@ -170,37 +175,54 @@ export const UploadEcgView: React.FC<UploadEcgViewProps> = ({ onOpenBeatInCheckH
     setDetectedPeaks([...originalPeaks]);
   };
 
-  // Step 5: Toggle patient symptoms and update recommendations
-  const handleToggleSymptom = async (symptomKey: string) => {
-    if (!analyzeData) return;
-
-    const updated = selectedSymptoms.includes(symptomKey)
-      ? selectedSymptoms.filter((s) => s !== symptomKey)
-      : [...selectedSymptoms, symptomKey];
-
-    setSelectedSymptoms(updated);
-    setIsUpdatingRec(true);
-
-    try {
-      const res = await fetch('/api/ecg/recommendations', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          rhythm_summary: analyzeData.rhythm_summary,
-          symptoms: updated,
-          signal_quality: 0.95,
-        }),
-      });
-      if (res.ok) {
-        const recJson = await res.json();
-        setRecommendation(recJson);
-      }
-    } catch {
-      // Fallback
-    } finally {
-      setIsUpdatingRec(false);
-    }
+  // Step 5: Symptom Toggles
+  const handleToggleUrgentSymptom = (symId: string) => {
+    setUrgentSymptoms((prev) =>
+      prev.includes(symId) ? prev.filter((s) => s !== symId) : [...prev, symId]
+    );
   };
+
+  const handleToggleNonurgentSymptom = (symId: string) => {
+    setNonurgentSymptoms((prev) =>
+      prev.includes(symId) ? prev.filter((s) => s !== symId) : [...prev, symId]
+    );
+  };
+
+  // Debounced 150 ms re-evaluation on symptom changes
+  useEffect(() => {
+    if (!analyzeData) return;
+    const timer = setTimeout(async () => {
+      setIsUpdatingRec(true);
+      setRecError(null);
+      try {
+        const res = await fetch('/api/recommend', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            summary: analyzeData.rhythm_summary,
+            symptoms: {
+              urgent: urgentSymptoms,
+              nonurgent: nonurgentSymptoms,
+            },
+            beats: analyzeData.beats,
+            model_name: analyzeData.model_name,
+          }),
+        });
+        if (!res.ok) {
+          throw new Error(`Failed to update recommendations (HTTP ${res.status})`);
+        }
+        const data = await res.json();
+        setRecommendation(data);
+      } catch (err: unknown) {
+        const msg = err instanceof Error ? err.message : 'Error updating recommendation';
+        setRecError(msg);
+      } finally {
+        setIsUpdatingRec(false);
+      }
+    }, 150);
+
+    return () => clearTimeout(timer);
+  }, [urgentSymptoms, nonurgentSymptoms, analyzeData]);
 
   // Reset entire flow
   const handleResetFlow = () => {
@@ -210,8 +232,10 @@ export const UploadEcgView: React.FC<UploadEcgViewProps> = ({ onOpenBeatInCheckH
     setAnalyzeData(null);
     setDetectedPeaks([]);
     setOriginalPeaks([]);
-    setSelectedSymptoms([]);
+    setUrgentSymptoms([]);
+    setNonurgentSymptoms([]);
     setRecommendation(null);
+    setRecError(null);
     setErrorMsg(null);
   };
 
@@ -863,131 +887,275 @@ export const UploadEcgView: React.FC<UploadEcgViewProps> = ({ onOpenBeatInCheckH
       )}
 
       {/* STEP 5: RECOMMENDATIONS & REPORT EXPORT */}
-      {currentStep === 5 && analyzeData && recommendation && (
+      {currentStep === 5 && analyzeData && (
         <section className="upload-card" aria-labelledby="step5-title">
           <h3 id="step5-title" style={{ fontFamily: 'var(--font-serif)', fontSize: '18px' }}>
-            Step 5: Review Guidance, Symptom Escalation & Report Export
+            Step 5: Review Screening Guidance, Symptom Escalation & Report Export
           </h3>
 
-          {/* Triage Banner */}
-          <div className={`triage-banner ${recommendation.triage_tier}`}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <ShieldAlert size={24} />
-              <span className="triage-tier-title">{recommendation.title}</span>
-            </div>
-            <p className="triage-action-text">{recommendation.primary_action}</p>
-            <span style={{ fontSize: '12px' }}>
-              <strong>Recommended Timeframe:</strong> {recommendation.recommended_timeframe}
-            </span>
-          </div>
-
-          {/* Interactive Symptom Checklist */}
-          <div>
-            <h4 style={{ fontSize: '14px', fontWeight: 600, marginBottom: '4px' }}>
-              Optional Symptom Checklist (Interactive Evaluation Escalation)
-              {isUpdatingRec && (
-                <span style={{ fontSize: '11px', color: 'var(--color-primary)', fontWeight: 'normal', marginLeft: '8px' }}>
-                  (Re-evaluating recommendations...)
-                </span>
-              )}
-            </h4>
-            <p style={{ fontSize: '12px', color: 'var(--color-text-muted)', marginBottom: '8px' }}>
-              Check any symptoms experienced during or around the recording. Red-flag symptoms escalate
-              evaluation urgency immediately without modifying the objective model risk score R.
-            </p>
-
-            <div className="symptom-checklist">
-              <label className="symptom-label red-flag">
-                <input
-                  type="checkbox"
-                  checked={selectedSymptoms.includes('chest_pain')}
-                  onChange={() => handleToggleSymptom('chest_pain')}
-                />
-                <span>
-                  <strong>Chest pain, tightness, or pressure</strong> (Red Flag → Immediate Emergency)
-                </span>
-              </label>
-
-              <label className="symptom-label red-flag">
-                <input
-                  type="checkbox"
-                  checked={selectedSymptoms.includes('syncope')}
-                  onChange={() => handleToggleSymptom('syncope')}
-                />
-                <span>
-                  <strong>Fainting (syncope) or sudden loss of consciousness</strong> (Red Flag → Emergency)
-                </span>
-              </label>
-
-              <label className="symptom-label red-flag">
-                <input
-                  type="checkbox"
-                  checked={selectedSymptoms.includes('severe_dyspnea')}
-                  onChange={() => handleToggleSymptom('severe_dyspnea')}
-                />
-                <span>
-                  <strong>Severe shortness of breath at rest</strong> (Red Flag → Emergency)
-                </span>
-              </label>
-
-              <label className="symptom-label">
-                <input
-                  type="checkbox"
-                  checked={selectedSymptoms.includes('palpitations')}
-                  onChange={() => handleToggleSymptom('palpitations')}
-                />
-                <span>
-                  <strong>Noticeable palpitations or racing heart</strong> (Elective Review)
-                </span>
-              </label>
-            </div>
-          </div>
-
-          {/* Evaluation Rationale */}
-          <div>
-            <h4 style={{ fontSize: '13px', fontWeight: 600, marginBottom: '6px' }}>
-              Evaluation Rationale:
-            </h4>
-            <ul style={{ paddingLeft: '20px', fontSize: '13px', display: 'flex', flexDirection: 'column', gap: '4px' }}>
-              {recommendation.clinical_rationale.map((item, idx) => (
-                <li key={`rat-${idx}`}>{item}</li>
-              ))}
-            </ul>
-          </div>
-
-          {/* Technical Blindspots & Notes */}
-          {recommendation.technical_notes.length > 0 && (
+          {/* Error Message if re-evaluation failed */}
+          {recError && (
             <div
               style={{
-                backgroundColor: 'var(--color-surface-elevated)',
+                backgroundColor: '#fee2e2',
+                border: '1px solid #ef4444',
+                color: '#991b1b',
                 padding: '12px 16px',
                 borderRadius: '6px',
-                border: '1px solid var(--color-border)',
-                fontSize: '12px',
+                fontSize: '13px',
+                marginBottom: '16px',
               }}
             >
-              <strong>Technical & Model Reliability Notes:</strong>
-              <ul style={{ paddingLeft: '18px', marginTop: '4px' }}>
-                {recommendation.technical_notes.map((note, idx) => (
-                  <li key={`tech-${idx}`}>{note}</li>
-                ))}
-              </ul>
+              <strong>Guidance Update Error:</strong> {recError}
             </div>
           )}
 
-          {/* Academic Prototype Disclaimer */}
-          <div
-            style={{
-              padding: '12px 16px',
-              backgroundColor: '#fffdfa',
-              border: '1px solid var(--color-border)',
-              borderRadius: '6px',
-              fontSize: '11px',
-              color: 'var(--color-text-muted)',
-            }}
-          >
-            <strong>Mandatory Academic Disclaimer:</strong> {recommendation.disclaimer}
-          </div>
+          {recommendation && (
+            <>
+              {/* Urgent Sticky / Top Banner */}
+              {recommendation.urgent && (
+                <div
+                  className="urgent-sticky-banner"
+                  style={{
+                    backgroundColor: '#fee2e2',
+                    border: '2px solid #ef4444',
+                    borderRadius: '8px',
+                    padding: '16px',
+                    marginBottom: '16px',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '12px',
+                  }}
+                >
+                  <AlertTriangle size={32} color="#b91c1c" />
+                  <div>
+                    <h4 style={{ margin: 0, color: '#991b1b', fontSize: '16px', fontWeight: 700 }}>
+                      Urgent Medical Attention Advised
+                    </h4>
+                    <p style={{ margin: '4px 0 0 0', color: '#7f1d1d', fontSize: '13px' }}>
+                      Emergency symptoms were reported or high-risk features detected. Seek medical help now or call local emergency services (112 in India).
+                    </p>
+                  </div>
+                </div>
+              )}
+
+              {/* Suggested-Next-Step Ladder */}
+              <div
+                className="ladder-container"
+                style={{
+                  backgroundColor: 'var(--color-surface)',
+                  border: '1px solid var(--color-border)',
+                  borderRadius: '8px',
+                  padding: '16px',
+                  marginBottom: '16px',
+                }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '8px' }}>
+                  <h4 style={{ margin: 0, fontSize: '14px', fontWeight: 600 }}>Suggested Next Step</h4>
+                  <span
+                    className={`ladder-badge step-${recommendation.next_step.index}`}
+                    style={{
+                      padding: '4px 10px',
+                      borderRadius: '12px',
+                      fontSize: '12px',
+                      fontWeight: 600,
+                      backgroundColor: recommendation.urgent ? '#fee2e2' : 'var(--color-primary-light, #e0f2fe)',
+                      color: recommendation.urgent ? '#991b1b' : 'var(--color-primary-dark, #0369a1)',
+                    }}
+                  >
+                    Step {recommendation.next_step.index}: {recommendation.next_step.label}
+                  </span>
+                </div>
+                <p style={{ fontSize: '13px', color: 'var(--color-text-muted)', margin: 0 }}>
+                  The ladder recommends appropriate next actions based on overall recording features and symptoms.
+                </p>
+              </div>
+
+              {/* Recommendation Cards */}
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', marginBottom: '16px' }}>
+                {recommendation.cards.map((card) => (
+                  <div
+                    key={card.id}
+                    className={`recommendation-card card-${card.kind} severity-${card.severity}`}
+                    style={{
+                      border: `1px solid ${card.severity === 'critical' ? '#fca5a5' : card.severity === 'urgent' ? '#fdba74' : 'var(--color-border)'}`,
+                      borderLeft: `5px solid ${card.severity === 'critical' ? '#dc2626' : card.severity === 'urgent' ? '#ea580c' : card.severity === 'warning' ? '#f59e0b' : 'var(--color-primary)'}`,
+                      borderRadius: '6px',
+                      padding: '14px 16px',
+                      backgroundColor: card.severity === 'critical' ? '#fff5f5' : 'var(--color-surface)',
+                    }}
+                  >
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '6px' }}>
+                      {card.severity === 'critical' ? (
+                        <ShieldAlert size={20} color="#dc2626" />
+                      ) : card.severity === 'urgent' ? (
+                        <AlertTriangle size={20} color="#ea580c" />
+                      ) : (
+                        <Info size={20} color="var(--color-primary)" />
+                      )}
+                      <strong style={{ fontSize: '14px' }}>{card.title}</strong>
+                    </div>
+                    <p style={{ fontSize: '13px', lineHeight: 1.5, margin: '0 0 8px 0' }}>{card.body}</p>
+                    {card.bullets && card.bullets.length > 0 && (
+                      <ul style={{ paddingLeft: '20px', margin: 0, fontSize: '12px', display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                        {card.bullets.map((b, bIdx) => (
+                          <li key={`${card.id}-b-${bIdx}`}>{b}</li>
+                        ))}
+                      </ul>
+                    )}
+                  </div>
+                ))}
+              </div>
+
+              {/* Interactive Symptom Checklist */}
+              <div
+                style={{
+                  backgroundColor: 'var(--color-surface)',
+                  border: '1px solid var(--color-border)',
+                  borderRadius: '8px',
+                  padding: '16px',
+                  marginBottom: '16px',
+                }}
+              >
+                <h4 style={{ fontSize: '14px', fontWeight: 600, marginBottom: '4px' }}>
+                  Optional Symptom Checklist
+                  {isUpdatingRec && (
+                    <span style={{ fontSize: '11px', color: 'var(--color-primary)', fontWeight: 'normal', marginLeft: '8px' }}>
+                      (Re-evaluating guidance...)
+                    </span>
+                  )}
+                </h4>
+                <p style={{ fontSize: '12px', color: 'var(--color-text-muted)', marginBottom: '12px' }}>
+                  Check any symptoms experienced during or around the recording. Urgent symptoms immediately advise seeking urgent care without altering the objective model risk score.
+                </p>
+
+                <div style={{ marginBottom: '12px' }}>
+                  <span style={{ fontSize: '12px', fontWeight: 600, color: '#dc2626', display: 'block', marginBottom: '6px' }}>
+                    Urgent Symptoms (Seek Immediate Medical Care)
+                  </span>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                    {[
+                      { id: 'chest_pain', label: 'Chest pain, pressure or tightness' },
+                      { id: 'fainting', label: 'Fainting or nearly fainting' },
+                      { id: 'severe_breathless', label: 'Severe shortness of breath' },
+                      { id: 'sudden_weakness', label: 'Sudden weakness, confusion or trouble speaking' },
+                    ].map((sym) => (
+                      <label key={sym.id} style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '13px', cursor: 'pointer' }}>
+                        <input
+                          type="checkbox"
+                          checked={urgentSymptoms.includes(sym.id)}
+                          onChange={() => handleToggleUrgentSymptom(sym.id)}
+                        />
+                        <span>{sym.label}</span>
+                      </label>
+                    ))}
+                  </div>
+                </div>
+
+                <div>
+                  <span style={{ fontSize: '12px', fontWeight: 600, color: 'var(--color-text-main)', display: 'block', marginBottom: '6px' }}>
+                    Other Symptoms (Discuss with Doctor)
+                  </span>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                    {[
+                      { id: 'palpitations', label: 'Pounding, racing or skipping heartbeat' },
+                      { id: 'dizziness', label: 'Dizziness or light-headedness' },
+                      { id: 'tiredness', label: 'Unusual tiredness' },
+                    ].map((sym) => (
+                      <label key={sym.id} style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '13px', cursor: 'pointer' }}>
+                        <input
+                          type="checkbox"
+                          checked={nonurgentSymptoms.includes(sym.id)}
+                          onChange={() => handleToggleNonurgentSymptom(sym.id)}
+                        />
+                        <span>{sym.label}</span>
+                      </label>
+                    ))}
+                  </div>
+                </div>
+              </div>
+
+              {/* What this analysis cannot tell you */}
+              {recommendation.cannot_tell && recommendation.cannot_tell.length > 0 && (
+                <details
+                  open={recommendation.tier_id === 'T0' || recommendation.tier_id === 'T1'}
+                  style={{
+                    backgroundColor: 'var(--color-surface-elevated, #f8fafc)',
+                    padding: '12px 16px',
+                    borderRadius: '6px',
+                    border: '1px solid var(--color-border)',
+                    fontSize: '12px',
+                    marginBottom: '16px',
+                  }}
+                >
+                  <summary style={{ cursor: 'pointer', fontWeight: 600 }}>
+                    What this analysis cannot tell you
+                  </summary>
+                  <ul style={{ paddingLeft: '18px', marginTop: '8px', display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                    {recommendation.cannot_tell.map((item, idx) => (
+                      <li key={`ct-${idx}`}>{item}</li>
+                    ))}
+                  </ul>
+                </details>
+              )}
+
+              {/* Rule Trace Accordion */}
+              {recommendation.rule_trace && recommendation.rule_trace.length > 0 && (
+                <details
+                  style={{
+                    backgroundColor: 'var(--color-surface)',
+                    padding: '12px 16px',
+                    borderRadius: '6px',
+                    border: '1px solid var(--color-border)',
+                    fontSize: '12px',
+                    marginBottom: '16px',
+                  }}
+                >
+                  <summary style={{ cursor: 'pointer', fontWeight: 600 }}>
+                    Inspect Rule Trace ({recommendation.rule_trace.length} rules evaluated)
+                  </summary>
+                  <div style={{ overflowX: 'auto', marginTop: '8px' }}>
+                    <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '11px' }}>
+                      <thead>
+                        <tr style={{ borderBottom: '1px solid var(--color-border)', textAlign: 'left' }}>
+                          <th style={{ padding: '4px 8px' }}>Rule ID</th>
+                          <th style={{ padding: '4px 8px' }}>Logic Expression</th>
+                          <th style={{ padding: '4px 8px' }}>Concrete Values</th>
+                          <th style={{ padding: '4px 8px' }}>Status</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {recommendation.rule_trace.map((r, rIdx) => (
+                          <tr key={`rt-${rIdx}`} style={{ borderBottom: '1px solid var(--color-border-subtle, #f1f5f9)' }}>
+                            <td style={{ padding: '4px 8px', fontFamily: 'monospace' }}>{r.rule_id}</td>
+                            <td style={{ padding: '4px 8px', fontFamily: 'monospace' }}>{r.expression}</td>
+                            <td style={{ padding: '4px 8px', fontFamily: 'monospace' }}>{JSON.stringify(r.values)}</td>
+                            <td style={{ padding: '4px 8px', fontWeight: 600, color: r.passed ? '#15803d' : 'var(--color-text-muted)' }}>
+                              {r.passed ? 'Triggered / Passed' : 'Did Not Trigger'}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </details>
+              )}
+
+              {/* Academic Prototype Disclaimer */}
+              <div
+                style={{
+                  padding: '12px 16px',
+                  backgroundColor: '#fffdfa',
+                  border: '1px solid var(--color-border)',
+                  borderRadius: '6px',
+                  fontSize: '11px',
+                  color: 'var(--color-text-muted)',
+                }}
+              >
+                <strong>Mandatory Academic Disclaimer:</strong> {recommendation.disclaimer}
+              </div>
+            </>
+          )}
 
           {/* Export & Navigation Actions */}
           <div className="step-actions">

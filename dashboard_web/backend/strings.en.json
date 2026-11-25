@@ -1,0 +1,96 @@
+{
+  "version": "2.0.0",
+  "locale": "en",
+  "tier": {
+    "T0": {
+      "title": "We could not get a reliable reading",
+      "body": "The recording was too noisy or too short for a trustworthy result, so no level is shown. Reason: {reason}.",
+      "bullets": [
+        "Sit still and relax; do not talk.",
+        "Keep electrodes or contacts dry and firmly attached.",
+        "Record at least 30 seconds, with the same lead placement each time."
+      ]
+    },
+    "T1": {
+      "title": "No beats were flagged",
+      "body": "None of the {n} beats we could check was flagged by the model. This is not a clean bill of health: see 'What this analysis cannot tell you'. If you experience symptoms or worries, speak to a doctor whatever this result says.",
+      "bullets": [
+        "Keep this reading if you are tracking your heart over time.",
+        "If you feel unwell, do not wait for an app: speak to a doctor."
+      ]
+    },
+    "T2": {
+      "title": "One beat was flagged",
+      "body": "1 of {n} beats ({pct}%, 95% range {lo}-{hi}%) was labelled {class_plain} by the model. One flagged beat is common in short recordings and can be a false alarm: in our held-out test, this model's {class} labels were right about {ppv}% of the time. Keep this report. If symptoms occur, or it shows up again, show it to a doctor.",
+      "bullets": [
+        "Look at the flagged beat on the trace to see whether the wave shape looks clean.",
+        "Keep this reading to see whether it happens again."
+      ]
+    },
+    "T3": {
+      "title": "{k, plural, one {One beat was} other {Several beats were}} flagged",
+      "body": "{k} of {n} beats ({pct}%, 95% range {lo}-{hi}%): {class_breakdown}. {high_phrase}We suggest sharing this report with a doctor at your next visit, or sooner if symptoms occur. Recording again on another day and comparing can help.",
+      "bullets": [
+        "Show this trace to a healthcare professional.",
+        "Take note of what you were doing when you recorded it."
+      ]
+    },
+    "T4": {
+      "title": "Many beats were flagged",
+      "body": "{k} of {n} beats ({pct}%, 95% range {lo}-{hi}%) were flagged, and even the low end of that range is a sizeable share. We suggest contacting a doctor soon and bringing this report. This is a screening estimate from a student prototype, not a diagnosis.",
+      "bullets": [
+        "Contact a doctor or healthcare clinic soon to discuss this reading.",
+        "Take this report or exported data with you."
+      ]
+    }
+  },
+  "symptoms": {
+    "urgent_card": {
+      "title": "Your symptoms come first",
+      "body": "You ticked: {symptoms}. These can need urgent care. Get medical help now or call your local emergency number (112 in India; configurable). Do this whatever this tool's result says.",
+      "bullets": [
+        "Seek urgent medical attention now.",
+        "Do not drive yourself to hospital if you feel faint or breathless."
+      ]
+    },
+    "nonurgent_card": {
+      "title": "Mention your symptoms",
+      "body": "You ticked: {symptoms}. Please tell a doctor about these, together with this report.",
+      "bullets": [
+        "Tell your doctor about these symptoms and when they happen."
+      ]
+    },
+    "urgent": {
+      "chest_pain": "Chest pain, pressure or tightness",
+      "fainting": "Fainting or nearly fainting",
+      "severe_breathless": "Severe shortness of breath",
+      "sudden_weakness": "Sudden weakness, confusion or trouble speaking"
+    },
+    "nonurgent": {
+      "palpitations": "Pounding, racing or skipping heartbeat",
+      "dizziness": "Dizziness or light-headedness",
+      "tiredness": "Unusual tiredness"
+    }
+  },
+  "ladder_steps": {
+    "0": "Record again",
+    "1": "Keep your report",
+    "2": "Share it with a doctor",
+    "3": "Contact a doctor soon",
+    "4": "Get urgent medical care"
+  },
+  "cannot_tell": [
+    "It reads one lead only and cannot check for many heart conditions.",
+    "Beats were found automatically. On MIT-BIH excerpts the detector found {rpeak_se}% of beats and {rpeak_ppv}% of its detections were correct (from `rpeak_validation.json`); it has not been tested on phone or wearable recordings.",
+    "The model learned from {n_train_records} public recordings made in 1975-1979 and was tested on {n_test_records} other recordings. In that test {model} found {recall_S}% of supraventricular beats, {recall_V}% of ventricular beats, {recall_F}% of fusion beats and {recall_Q}% of paced or unclassifiable beats.",
+    "A short recording can miss problems that come and go."
+  ],
+  "cannot_tell_unvalidated_detector": "Beat detection has not been validated.",
+  "class_glossary": {
+    "N": "normal-pattern beats",
+    "S": "early beats from the upper heart chambers",
+    "V": "early beats from the lower heart chambers",
+    "F": "a mix of a normal and an early beat",
+    "Q": "paced or unclassifiable beats"
+  }
+}

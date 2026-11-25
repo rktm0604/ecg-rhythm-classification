@@ -94,33 +94,85 @@ const mockAnalyzeResponse = {
   ],
   signal_samples: new Array(100).fill(0.1),
   recommendation: {
-    triage_tier: 'ROUTINE',
-    title: 'Routine Monitoring / Normal Screening',
-    urgency_level: 'low',
-    primary_action: 'No immediate clinical escalation indicated based on recorded single-lead rhythm strip.',
-    recommended_timeframe: 'Routine follow-up during next scheduled physical exam',
-    clinical_rationale: ['Underlying rhythm demonstrates predominantly low-risk morphology.'],
-    technical_notes: [],
-    symptom_escalation_applied: false,
-    symptoms_reported: [],
-    disclaimer: 'Academic research prototype only. This software is NOT a certified medical diagnostic device.',
+    version: '2.0.0',
+    tier_id: 'T1',
+    tier_title: 'No beats were flagged',
+    next_step: {
+      index: 1,
+      label: 'Keep your report',
+    },
+    urgent: false,
+    cards: [
+      {
+        id: 'card-tier-t1',
+        kind: 'tier',
+        severity: 'info',
+        title: 'No beats were flagged',
+        body: 'None of the 15 beats we could check was flagged by the model.',
+        bullets: [
+          'Keep this reading if you are tracking your heart over time.',
+          'If you feel unwell, do not wait for an app: speak to a doctor.',
+        ],
+        rule_ids: ['RULE_TIER_T1'],
+      },
+    ],
+    cannot_tell: [
+      'It reads one lead only and cannot check for many heart conditions.',
+      'A short recording can miss problems that come and go.',
+    ],
+    rule_trace: [
+      {
+        rule_id: 'RULE_TIER_T1',
+        expression: 'k == 0',
+        values: { k: 0 },
+        passed: true,
+      },
+    ],
+    numbers: { n: 15, k: 0, high_k: 0, pct: 0.0, lo: 0.0, hi: 20.0, quality: 0.95 },
+    disclaimer: 'Academic research prototype only.',
   },
 };
 
 const mockEscalatedRecommendation = {
-  triage_tier: 'EMERGENCY',
-  title: 'Emergency Medical Evaluation (Immediate)',
-  urgency_level: 'critical',
-  primary_action: 'Seek immediate emergency medical attention (Call 911 / Local Emergency Services).',
-  recommended_timeframe: 'Immediate / Emergency services',
-  clinical_rationale: [
-    'RED-FLAG SYMPTOM: Chest pain, pressure, tightness, or discomfort.',
-    'Underlying rhythm demonstrates predominantly low-risk morphology.',
+  version: '2.0.0',
+  tier_id: 'T1',
+  tier_title: 'No beats were flagged',
+  next_step: {
+    index: 4,
+    label: 'Get urgent medical care',
+  },
+  urgent: true,
+  cards: [
+    {
+      id: 'card-urgent-symptom',
+      kind: 'urgent_symptom',
+      severity: 'critical',
+      title: 'Your symptoms come first',
+      body: 'You ticked: Chest pain, pressure or tightness. These can need urgent care.',
+      bullets: ['Seek urgent medical attention now.'],
+      rule_ids: ['RULE_SYMPTOM_URGENT'],
+    },
+    {
+      id: 'card-tier-t1',
+      kind: 'tier',
+      severity: 'info',
+      title: 'No beats were flagged',
+      body: 'None of the 15 beats we could check was flagged by the model.',
+      bullets: ['Keep this reading if you are tracking your heart over time.'],
+      rule_ids: ['RULE_TIER_T1'],
+    },
   ],
-  technical_notes: [],
-  symptom_escalation_applied: true,
-  symptoms_reported: ['Chest pain, pressure, tightness, or discomfort'],
-  disclaimer: 'Academic research prototype only. This software is NOT a certified medical diagnostic device.',
+  cannot_tell: ['It reads one lead only and cannot check for many heart conditions.'],
+  rule_trace: [
+    {
+      rule_id: 'RULE_SYMPTOM_URGENT',
+      expression: 'len(urgent_symptoms) > 0',
+      values: { urgent_symptoms_count: 1 },
+      passed: true,
+    },
+  ],
+  numbers: { n: 15, k: 0, high_k: 0, pct: 0.0, lo: 0.0, hi: 20.0, quality: 0.95 },
+  disclaimer: 'Academic research prototype only.',
 };
 
 describe('UploadEcgView Component Tests', () => {
@@ -153,7 +205,7 @@ describe('UploadEcgView Component Tests', () => {
             json: async () => mockAnalyzeResponse,
           });
         }
-        if (url.includes('/api/ecg/recommendations')) {
+        if (url.includes('/api/recommend') || url.includes('/api/ecg/recommendations')) {
           return Promise.resolve({
             ok: true,
             json: async () => mockEscalatedRecommendation,
@@ -222,11 +274,11 @@ describe('UploadEcgView Component Tests', () => {
     // 6. Click Next: Review Guidance -> Step 5
     const nextGuidanceBtn = screen.getByRole('button', { name: /Next: Review Guidance/i });
     fireEvent.click(nextGuidanceBtn);
-    expect(screen.getByText(/Step 5: Review Guidance, Symptom Escalation & Report Export/i)).toBeInTheDocument();
-    expect(screen.getByText(/Routine Monitoring \/ Normal Screening/i)).toBeInTheDocument();
+    expect(screen.getByText(/Step 5: Review.*Guidance/i)).toBeInTheDocument();
+    expect(screen.getByText(/Step 1: Keep your report/i)).toBeInTheDocument();
   });
 
-  it('dynamically escalates to EMERGENCY when Chest Pain symptom is checked in Step 5', async () => {
+  it('dynamically escalates to Step 4: Get urgent medical care when Chest Pain is checked in Step 5', async () => {
     render(<UploadEcgView />);
 
     // Fast-forward to step 5 by analyzing demo
@@ -240,22 +292,22 @@ describe('UploadEcgView Component Tests', () => {
     // Jump to step 5 directly using stepper nav
     const step5NavBtn = screen.getByRole('button', { name: /5\. Guidance/i });
     fireEvent.click(step5NavBtn);
-    expect(screen.getByText(/Step 5: Review Guidance/i)).toBeInTheDocument();
+    expect(screen.getByText(/Step 5: Review Screening Guidance/i)).toBeInTheDocument();
 
-    // Currently ROUTINE
-    expect(screen.getByText(/Routine Monitoring \/ Normal Screening/i)).toBeInTheDocument();
+    // Initial baseline: Step 1: Keep your report
+    expect(screen.getByText(/Step 1: Keep your report/i)).toBeInTheDocument();
 
     // Toggle Chest Pain symptom checkbox
     const chestPainCheckbox = screen.getByRole('checkbox', {
-      name: /Chest pain, tightness, or pressure/i,
+      name: /Chest pain, pressure or tightness/i,
     });
     fireEvent.click(chestPainCheckbox);
 
-    // Verify escalated to EMERGENCY
+    // Verify escalated to Step 4: Get urgent medical care
     await waitFor(() => {
-      expect(screen.getByText(/Emergency Medical Evaluation \(Immediate\)/i)).toBeInTheDocument();
+      expect(screen.getByText(/Step 4: Get urgent medical care/i)).toBeInTheDocument();
     });
-    expect(screen.getByText(/Seek immediate emergency medical attention/i)).toBeInTheDocument();
+    expect(screen.getByText(/Your symptoms come first/i)).toBeInTheDocument();
   });
 
   it('triggers window.print when Print / Save PDF button is clicked', async () => {

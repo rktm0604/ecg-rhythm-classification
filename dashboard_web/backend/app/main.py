@@ -54,6 +54,12 @@ app.include_router(wav.router)
 app.include_router(ecg.router)
 
 
+@app.post("/api/recommend", response_model=ecg.RecommendationResponse)
+def evaluate_recommend_root(req: ecg.RecommendationRequest):
+    """Direct root endpoint for recommendation engine v2 evaluation."""
+    return ecg.evaluate_recommendations(req)
+
+
 @app.get("/api/health")
 def health_check():
     """Health check endpoint indicating service and artifact status."""

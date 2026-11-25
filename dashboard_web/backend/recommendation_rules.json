@@ -1,0 +1,102 @@
+{
+  "version": "2.0.0",
+  "metadata": {
+    "description": "Deterministic rule-based screening thresholds and next-step ladder for ECG Recommendation Engine v2",
+    "status": "design assumptions, confirm with team"
+  },
+  "quality_thresholds": {
+    "beat_quality_ok_min": 0.50,
+    "recording_quality_min": 0.50,
+    "max_not_quality_ok_fraction": 0.40,
+    "min_analysable_beats": 5
+  },
+  "flag_thresholds": {
+    "min_beat_level": "MODERATE",
+    "exclude_class": "N"
+  },
+  "tiers": {
+    "T0": {
+      "id": "T0",
+      "title": "We could not get a reliable reading",
+      "base_step": 0,
+      "rule_id": "RULE_TIER_T0",
+      "expression": "recording_quality < 0.50 or n < 5 or (not_quality_ok_count / n) > 0.40"
+    },
+    "T1": {
+      "id": "T1",
+      "title": "No beats were flagged",
+      "base_step": 1,
+      "rule_id": "RULE_TIER_T1",
+      "expression": "k == 0"
+    },
+    "T4": {
+      "id": "T4",
+      "title": "Many beats were flagged",
+      "base_step": 3,
+      "rule_id": "RULE_TIER_T4",
+      "expression": "k >= 3 and lo >= 0.10"
+    },
+    "T3": {
+      "id": "T3",
+      "title": "Several beats were flagged",
+      "base_step": 2,
+      "rule_id": "RULE_TIER_T3",
+      "expression": "k >= 2 or (k == 1 and high_k == 1)"
+    },
+    "T2": {
+      "id": "T2",
+      "title": "One beat was flagged",
+      "base_step": 1,
+      "rule_id": "RULE_TIER_T2",
+      "expression": "k == 1 and high_k == 0"
+    }
+  },
+  "ladder_steps": {
+    "0": {
+      "index": 0,
+      "label": "Record again"
+    },
+    "1": {
+      "index": 1,
+      "label": "Keep your report"
+    },
+    "2": {
+      "index": 2,
+      "label": "Share it with a doctor"
+    },
+    "3": {
+      "index": 3,
+      "label": "Contact a doctor soon"
+    },
+    "4": {
+      "index": 4,
+      "label": "Get urgent medical care"
+    }
+  },
+  "symptoms": {
+    "urgent": {
+      "chest_pain": "Chest pain, pressure or tightness",
+      "fainting": "Fainting or nearly fainting",
+      "severe_breathless": "Severe shortness of breath",
+      "sudden_weakness": "Sudden weakness, confusion or trouble speaking"
+    },
+    "nonurgent": {
+      "palpitations": "Pounding, racing or skipping heartbeat",
+      "dizziness": "Dizziness or light-headedness",
+      "tiredness": "Unusual tiredness"
+    }
+  },
+  "cannot_tell_disclaimers": [
+    "It checks only the single lead you recorded; it cannot see the whole heart.",
+    "It cannot detect heart attacks, blocked arteries or structural heart disease.",
+    "The model was trained on 43 recordings from 1975-1979 and has known blind spots: on our test set it missed all fusion and unclassifiable beats.",
+    "A normal reading does not guarantee your heart is healthy."
+  ],
+  "class_glossary": {
+    "N": "Normal-pattern beat",
+    "S": "Early beat from the upper heart chambers (atria)",
+    "V": "Early or wide beat from the lower heart chambers (ventricles)",
+    "F": "Beat combining normal and ventricular signals",
+    "Q": "Beat the model could not classify"
+  }
+}

@@ -1,4 +1,4 @@
-from typing import Any, Literal, Optional
+from typing import Any, Literal, Optional, Union
 from pydantic import BaseModel, Field
 
 
@@ -298,25 +298,67 @@ class RhythmSummary(BaseModel):
     max_risk_score: float
     pause_count: int
     duration_seconds: float
+    recording_quality: float = 1.0
+
+
+class LadderStep(BaseModel):
+    index: int
+    label: str
+
+
+class RecommendationCard(BaseModel):
+    id: str
+    kind: str  # "urgent_symptom" | "nonurgent_symptom" | "tier" | "notice"
+    severity: str  # "info" | "warning" | "urgent" | "critical"
+    title: str
+    body: str
+    bullets: list[str] = Field(default_factory=list)
+    rule_ids: list[str] = Field(default_factory=list)
+
+
+class RuleTraceItem(BaseModel):
+    rule_id: str
+    expression: str
+    values: dict[str, Any]
+    passed: bool
 
 
 class RecommendationResponse(BaseModel):
-    triage_tier: str
-    title: str
-    urgency_level: str
-    primary_action: str
-    recommended_timeframe: str
-    clinical_rationale: list[str]
-    technical_notes: list[str]
-    symptom_escalation_applied: bool
-    symptoms_reported: list[str]
-    disclaimer: str
+    version: str = "2.0.0"
+    tier_id: str
+    tier_title: str
+    next_step: LadderStep
+    urgent: bool
+    cards: list[RecommendationCard]
+    cannot_tell: list[str]
+    rule_trace: list[RuleTraceItem]
+    numbers: dict[str, Any]
+
+    # Backward compatibility fields
+    triage_tier: Optional[str] = None
+    title: Optional[str] = None
+    urgency_level: Optional[str] = None
+    primary_action: Optional[str] = None
+    recommended_timeframe: Optional[str] = None
+    clinical_rationale: list[str] = Field(default_factory=list)
+    technical_notes: list[str] = Field(default_factory=list)
+    symptom_escalation_applied: bool = False
+    symptoms_reported: list[str] = Field(default_factory=list)
+    disclaimer: Optional[str] = None
+
+
+class SymptomInput(BaseModel):
+    urgent: list[str] = Field(default_factory=list)
+    nonurgent: list[str] = Field(default_factory=list)
 
 
 class RecommendationRequest(BaseModel):
-    rhythm_summary: RhythmSummary
-    symptoms: list[str] = Field(default_factory=list)
+    summary: Optional[RhythmSummary] = None
+    rhythm_summary: Optional[RhythmSummary] = None  # for backwards compatibility
+    symptoms: Union[SymptomInput, list[str]] = Field(default_factory=SymptomInput)
+    beats: Optional[list[EcgBeatItem]] = None
     signal_quality: Optional[float] = None
+    model_name: Optional[str] = None
 
 
 class EcgAnalyzeResponse(BaseModel):

@@ -337,7 +337,12 @@ async def analyze_ecg_recording(
     )
 
     # Initial baseline recommendation (no symptoms reported yet)
-    rec_data = recommendation_engine.evaluate(rhythm_summary.model_dump())
+    rec_data = recommendation_engine.evaluate(
+        rhythm_summary=rhythm_summary.model_dump(),
+        symptoms={"urgent": [], "nonurgent": []},
+        beats=beats,
+        model_name=model,
+    )
 
     return EcgAnalyzeResponse(
         filename=filename,
@@ -353,13 +358,22 @@ async def analyze_ecg_recording(
     )
 
 
+@router.post("/recommend", response_model=RecommendationResponse)
 @router.post("/recommendations", response_model=RecommendationResponse)
-def evaluate_symptom_recommendations(req: RecommendationRequest):
-    """Dynamically evaluates triage recommendations based on rhythm summary and patient symptom checklist."""
+def evaluate_recommendations(req: RecommendationRequest):
+    """Dynamically evaluates screening recommendations v2 based on summary, beats, and symptoms."""
+    sum_obj = req.summary or req.rhythm_summary
+    if sum_obj is None:
+        raise HTTPException(
+            status_code=422,
+            detail="Missing summary object in recommendation request.",
+        )
     rec_data = recommendation_engine.evaluate(
-        rhythm_summary=req.rhythm_summary.model_dump(),
+        rhythm_summary=sum_obj.model_dump(),
         symptoms=req.symptoms,
+        beats=req.beats,
         signal_quality=req.signal_quality,
+        model_name=req.model_name,
     )
     return RecommendationResponse(**rec_data)
 

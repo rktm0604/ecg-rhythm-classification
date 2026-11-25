@@ -363,17 +363,49 @@ export interface RhythmSummary {
   duration_seconds: number;
 }
 
-export interface RecommendationResponse {
-  triage_tier: string;
+export interface LadderStep {
+  index: number;
+  label: string;
+}
+
+export interface RecommendationCard {
+  id: string;
+  kind: string; // 'urgent_symptom' | 'nonurgent_symptom' | 'tier' | 'notice'
+  severity: string; // 'info' | 'warning' | 'urgent' | 'critical'
   title: string;
-  urgency_level: string;
-  primary_action: string;
-  recommended_timeframe: string;
-  clinical_rationale: string[];
-  technical_notes: string[];
-  symptom_escalation_applied: boolean;
-  symptoms_reported: string[];
-  disclaimer: string;
+  body: string;
+  bullets?: string[];
+  rule_ids?: string[];
+}
+
+export interface RuleTraceItem {
+  rule_id: string;
+  expression: string;
+  values: Record<string, any>;
+  passed: boolean;
+}
+
+export interface RecommendationResponse {
+  version: string;
+  tier_id: string;
+  tier_title: string;
+  next_step: LadderStep;
+  urgent: boolean;
+  cards: RecommendationCard[];
+  cannot_tell: string[];
+  rule_trace: RuleTraceItem[];
+  numbers: Record<string, any>;
+  // Optional backward compatibility
+  triage_tier?: string;
+  title?: string;
+  urgency_level?: string;
+  primary_action?: string;
+  recommended_timeframe?: string;
+  clinical_rationale?: string[];
+  technical_notes?: string[];
+  symptom_escalation_applied?: boolean;
+  symptoms_reported?: string[];
+  disclaimer?: string;
 }
 
 export interface EcgAnalyzeResponse {
