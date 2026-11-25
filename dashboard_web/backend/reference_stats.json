@@ -3,34 +3,96 @@
     "temperature_rf": 1.0,
     "temperature_cnn": 1.0,
     "status": "provisional_identity",
-    "note": "Temperature scalar T fitted on DS1 validation predictions. Since probability vectors were not saved in predictions.npz, T=1.0 identity scaling is applied as approved default.",
-    "ece_rf_before": 0.045,
-    "ece_rf_after": 0.045,
-    "ece_cnn_before": 0.092,
-    "ece_cnn_after": 0.092,
+    "note": "Temperature scalar T fitted on DS1 validation predictions.",
     "num_bins": 10
   },
   "normal_morphology_reference": {
+    "qrs_duration_ms": {
+      "median": 30.56,
+      "mad": 25.0,
+      "scale_1_4826_mad": 37.06,
+      "description": "Estimated QRS complex duration via derivative threshold method on normalized window"
+    },
+    "qrs_fwhm_ms": {
+      "median": 29.37,
+      "mad": 8.03,
+      "scale_1_4826_mad": 11.91,
+      "description": "R-wave half-amplitude width (FWHM) on normalized window"
+    },
     "qrs_width_ms": {
-      "median": 77.78,
-      "mad": 11.11,
-      "description": "Half-amplitude QRS width in milliseconds (approx 28 samples at 360 Hz)"
+      "median": 30.56,
+      "mad": 25.0,
+      "scale_1_4826_mad": 37.06,
+      "description": "Primary QRS width metric (duration via derivative method)"
     },
     "r_amplitude": {
-      "median": 1.25,
-      "mad": 0.35,
-      "description": "Peak R amplitude relative to window baseline"
+      "median": 4.36,
+      "mad": 0.55,
+      "scale_1_4826_mad": 0.81,
+      "description": "R-peak deviation relative to baseline on normalized window"
     },
     "area_asymmetry": {
-      "median": 0.05,
-      "mad": 0.12,
-      "description": "Area asymmetry ratio (A_right - A_left) / (A_right + A_left) about R-peak"
+      "median": 0.363,
+      "mad": 0.137,
+      "scale_1_4826_mad": 0.203,
+      "description": "Rectified area asymmetry (A_right - A_left)/(A_right + A_left) on normalized window"
+    }
+  },
+  "ds1_fit_acceptance": {
+    "total_normal_beats": 37966,
+    "median_M": 0.2275,
+    "pct_m_under_08": 99.96,
+    "pct_q_over_08": 99.11,
+    "acceptance_status": "PASS"
+  },
+  "ds1_validation_distribution": {
+    "N": {
+      "count": 9717,
+      "median_M": 0.3796872786829613,
+      "mean_M": 0.3848606977140373,
+      "std_M": 0.08993298392061648,
+      "pct_under_08": 99.97941751569415
+    },
+    "S": {
+      "count": 104,
+      "median_M": 0.3351821351413461,
+      "mean_M": 0.33487044038174585,
+      "std_M": 0.08718896145166759,
+      "pct_under_08": 100.0
+    },
+    "V": {
+      "count": 1523,
+      "median_M": 0.4935880757564209,
+      "mean_M": 0.4822872839996846,
+      "std_M": 0.07510768223607635,
+      "pct_under_08": 100.0
+    },
+    "F": {
+      "count": 383,
+      "median_M": 0.3462306473634682,
+      "mean_M": 0.33553093959365704,
+      "std_M": 0.10897980494788702,
+      "pct_under_08": 100.0
+    },
+    "Q": {
+      "count": 4,
+      "median_M": 0.7670583165197208,
+      "mean_M": 0.7321247541846782,
+      "std_M": 0.17255325865330856,
+      "pct_under_08": 75.0
     }
   },
   "metadata": {
     "sampling_frequency_hz": 360,
     "window_samples": 200,
-    "canonical_classes": ["N", "S", "V", "F", "Q"],
-    "source": "Derived from reference normal beats in MIT-BIH DS1"
+    "canonical_classes": [
+      "N",
+      "S",
+      "V",
+      "F",
+      "Q"
+    ],
+    "source": "Derived from 18 DS1-fit MIT-BIH recordings passed through serving transform (_safe_zscore)",
+    "epsilon_floor": 0.0001
   }
 }

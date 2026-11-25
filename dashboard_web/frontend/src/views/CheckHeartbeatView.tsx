@@ -449,11 +449,11 @@ export const CheckHeartbeatView: React.FC = () => {
                       fontWeight: 700,
                     }}
                   />
-                  {/* Shaded QRS zone */}
+                  {/* Shaded QRS zone aligned with derivative onset/offset */}
                   {experiment === 'phase2_offline' && (
                     <ReferenceArea
-                      x1={75}
-                      x2={105}
+                      x1={analysis?.waveform_analysis?.qrs_onset_sample != null ? analysis.waveform_analysis.qrs_onset_sample : 75}
+                      x2={analysis?.waveform_analysis?.qrs_offset_sample != null ? analysis.waveform_analysis.qrs_offset_sample : 105}
                       fill="var(--color-primary)"
                       fillOpacity={0.08}
                     />
@@ -612,9 +612,14 @@ export const CheckHeartbeatView: React.FC = () => {
                       {analysis.risk.components.rhythm_irregularity_I.toFixed(3)}
                     </div>
                     <p className="decomp-item-desc">
-                      Prematurity Index: {analysis.waveform_analysis.prematurity_index.toFixed(2)}
-                      {analysis.waveform_analysis.compensatory_pause_ratio && (
-                        <> · CPR: {analysis.waveform_analysis.compensatory_pause_ratio.toFixed(2)}</>
+                      Prematurity Index (PI): {analysis.waveform_analysis.prematurity_index.toFixed(2)}
+                      {analysis.waveform_analysis.pause_ratio_PR != null && (
+                        <> · Pause Ratio (PR): {analysis.waveform_analysis.pause_ratio_PR.toFixed(2)} · Pair-Sum (SR): {analysis.waveform_analysis.pair_sum_ratio_SR?.toFixed(2)}</>
+                      )}
+                      {analysis.waveform_analysis.pause_pattern_label && (
+                        <span style={{ display: 'block', fontStyle: 'italic', marginTop: 2 }}>
+                          {analysis.waveform_analysis.pause_pattern_label}
+                        </span>
                       )}
                     </p>
                   </div>
@@ -629,7 +634,17 @@ export const CheckHeartbeatView: React.FC = () => {
                       {analysis.risk.components.morphology_deviation_M.toFixed(3)}
                     </div>
                     <p className="decomp-item-desc">
-                      QRS Width: {analysis.waveform_analysis.qrs_width_ms.toFixed(1)} ms · Area Asymmetry: {analysis.waveform_analysis.area_asymmetry.toFixed(2)}
+                      {analysis.waveform_analysis.qrs_duration_ms != null ? (
+                        <>QRS Duration: {analysis.waveform_analysis.qrs_duration_ms.toFixed(1)} ms</>
+                      ) : (
+                        <>QRS Duration: not available (window ends at R)</>
+                      )}
+                      {analysis.waveform_analysis.qrs_fwhm_ms != null && (
+                        <> · FWHM: {analysis.waveform_analysis.qrs_fwhm_ms.toFixed(1)} ms</>
+                      )}
+                      {analysis.waveform_analysis.area_asymmetry != null && (
+                        <> · Asymmetry: {analysis.waveform_analysis.area_asymmetry.toFixed(2)}</>
+                      )}
                     </p>
                   </div>
                 </div>

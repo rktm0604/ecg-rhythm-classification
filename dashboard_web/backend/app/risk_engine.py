@@ -80,24 +80,49 @@ class RiskEngine:
         return float(np.clip(irregularity, 0.0, 1.0))
 
     def compute_morphology_deviation(
-        self, qrs_width_ms: float, r_amplitude: float, area_asymmetry: float
+        self,
+        qrs_width_ms: float | None,
+        r_amplitude: float,
+        area_asymmetry: float | None,
+        experiment: str = "phase2_offline",
     ) -> dict[str, Any]:
-        """M = min(1, mean(robust_z) / 3), robust_z = |x - median_N| / (1.4826 * MAD_N)."""
-        ref = self.ref_stats.get("normal_morphology_reference", {})
-        qrs_ref = ref.get("qrs_width_ms", {"median": 77.78, "mad": 11.11})
-        amp_ref = ref.get("r_amplitude", {"median": 1.25, "mad": 0.35})
-        asym_ref = ref.get("area_asymmetry", {"median": 0.05, "mad": 0.12})
+        """Computes morphology deviation M in [0, 1] using robust statistics (CR-07, CR-08).
 
-        def calc_z(val: float, median_n: float, mad_n: float) -> float:
-            denom = 1.4826 * max(mad_n, 1e-6)
+        Formula:
+        robust_z = |x - median_N| / (1.4826 * max(MAD_N, epsilon))
+        For Phase 2 (offline): M = min(1.0, mean(z_qrs, z_amp, z_asym) / 3.0)
+        For Phase 4 (causal-at-R): offset and asymmetry are not computable because window ends at R.
+        M is computed using available causal features (z_amp):
+        M = min(1.0, z_amp / 3.0)
+        """
+        ref = self.ref_stats.get("normal_morphology_reference", {})
+        qrs_ref = ref.get("qrs_duration_ms") or ref.get("qrs_width_ms", {"median": 30.56, "mad": 25.0})
+        amp_ref = ref.get("r_amplitude", {"median": 4.36, "mad": 0.55})
+        asym_ref = ref.get("area_asymmetry", {"median": 0.363, "mad": 0.137})
+
+        eps = float(self.config.get("morphology_epsilon", 1e-4))
+
+        def calc_z(val: float | None, median_n: float, mad_n: float) -> float | None:
+            if val is None or not math.isfinite(val):
+                return None
+            denom = 1.4826 * max(mad_n, eps)
             return float(abs(val - median_n) / denom)
 
-        z_qrs = calc_z(qrs_width_ms, qrs_ref["median"], qrs_ref["mad"])
-        z_amp = calc_z(r_amplitude, amp_ref["median"], amp_ref["mad"])
-        z_asym = calc_z(area_asymmetry, asym_ref["median"], asym_ref["mad"])
+        z_amp = calc_z(r_amplitude, amp_ref["median"], amp_ref["mad"]) or 0.0
 
-        mean_z = (z_qrs + z_amp + z_asym) / 3.0
-        m = float(np.clip(mean_z / 3.0, 0.0, 1.0))
+        if experiment == "phase4_causal" or qrs_width_ms is None or area_asymmetry is None:
+            # Phase 4 causal window ends at R: offset and right area not computable
+            z_qrs = None
+            z_asym = None
+            mean_z = z_amp
+            m = float(np.clip(mean_z / 3.0, 0.0, 1.0))
+            status = "causal-at-R (amplitude feature only; offset and right area unavailable)"
+        else:
+            z_qrs = calc_z(qrs_width_ms, qrs_ref["median"], qrs_ref["mad"]) or 0.0
+            z_asym = calc_z(area_asymmetry, asym_ref["median"], asym_ref["mad"]) or 0.0
+            mean_z = (z_qrs + z_amp + z_asym) / 3.0
+            m = float(np.clip(mean_z / 3.0, 0.0, 1.0))
+            status = "available (all 3 morphological features)"
 
         return {
             "morphology_score": m,
@@ -105,6 +130,7 @@ class RiskEngine:
             "z_qrs_width": z_qrs,
             "z_r_amplitude": z_amp,
             "z_area_asymmetry": z_asym,
+            "status": status,
         }
 
     def compute_risk(
@@ -113,9 +139,9 @@ class RiskEngine:
         rr_prev: float,
         rr_next: float | None,
         rr_local: float,
-        qrs_width_ms: float,
+        qrs_width_ms: float | None,
         r_amplitude: float,
-        area_asymmetry: float,
+        area_asymmetry: float | None,
         signal_quality: float,
         normalized_entropy: float,
         experiment: str = "phase2_offline",
@@ -123,7 +149,7 @@ class RiskEngine:
         """Computes composite score R in [0, 100], 3-level categorization, and confidence."""
         a = self.compute_model_severity(probabilities)
         i = self.compute_rhythm_irregularity(rr_prev, rr_next, rr_local, experiment)
-        morph = self.compute_morphology_deviation(qrs_width_ms, r_amplitude, area_asymmetry)
+        morph = self.compute_morphology_deviation(qrs_width_ms, r_amplitude, area_asymmetry, experiment)
         m = morph["morphology_score"]
 
         weights = self.config.get(

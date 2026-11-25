@@ -317,11 +317,13 @@ export const MethodLimitationsView: React.FC = () => {
               <span className="comp-box-weight">Weight 25%</span>
             </div>
             <p className="comp-box-desc">
-              Derived from coupling intervals:
+              Derived from coupling intervals and heuristic pause ratios:
               <br />
               • <strong>Prematurity Index (PI):</strong> rr_prev / rr_local (PI &lt; 0.85 indicates prematurity).
               <br />
-              • <strong>Compensatory Pause (CPR):</strong> rr_next / rr_local (CPR &gt; 1.15 indicates compensatory pause).
+              • <strong>Pause Ratio (PR):</strong> rr_next / rr_local (PR &gt; 1.15 indicates subsequent compensatory pause).
+              <br />
+              • <strong>Pair-Sum Ratio (SR):</strong> (rr_prev + rr_next) / (2 × rr_local). Pattern consistent with full compensatory pause if PI &lt; 0.85, PR &gt; 1.15, and SR ∈ [0.9, 1.1]; pattern consistent with reset rhythm if PI &lt; 0.85 and SR &lt; 0.9.
             </p>
           </div>
 
@@ -331,11 +333,11 @@ export const MethodLimitationsView: React.FC = () => {
               <span className="comp-box-weight">Weight 15%</span>
             </div>
             <p className="comp-box-desc">
-              Robust z-score deviations from DS1 normal beat reference distributions:
+              Robust z-score deviations from DS1-fit normal beat reference distributions:
               <br />
-              <strong>{"z = |x - median| / (1.4826 × MAD)"}</strong>
+              <strong>{"z = |x - median| / (1.4826 × max(MAD, ε))"}</strong>
               <br />
-              combining R-peak amplitude (z_amp), QRS width (z_width), and area asymmetry (z_asym).
+              combining R-peak amplitude (z_amp), derivative QRS duration (z_qrs), and area asymmetry (z_asym). In Phase 4 causal-at-R, only causal features (z_amp) are evaluated.
             </p>
           </div>
         </div>
@@ -367,6 +369,150 @@ export const MethodLimitationsView: React.FC = () => {
               Frequent ventricular ectopy (VEB), marked QRS prolongation, full compensatory pause. Prompt evaluation required.
             </p>
           </div>
+        </div>
+
+        {/* CR-11: How the Levels Behave on DS2 Held-Out Test Set */}
+        <div style={{ marginTop: 'var(--space-4)' }}>
+          <h4 style={{ fontSize: 'var(--font-size-sm)', fontFamily: 'var(--font-heading)', margin: '0 0 var(--space-2) 0', color: 'var(--color-text)' }}>
+            How the Screening Levels Behave on DS2 (Evaluated Once across 45,673 Test Beats)
+          </h4>
+          <div className="ml-table-responsive">
+            <table className="ml-table">
+              <thead>
+                <tr>
+                  <th>Provisional Risk Level</th>
+                  <th>Normal N (40,300)</th>
+                  <th>Supraventricular S (1,780)</th>
+                  <th>Ventricular V (3,199)</th>
+                  <th>Fusion F (387)</th>
+                  <th>Unknown Q (7)</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>
+                    <span className="level-badge level-badge-low" style={{ padding: '2px 8px', borderRadius: 4, fontWeight: 700, fontSize: '11px' }}>
+                      LOW (R &lt; 25)
+                    </span>
+                  </td>
+                  <td className="tabular-nums">
+                    <strong>33,107</strong> (82.15%)
+                    <br />
+                    <span style={{ fontSize: '10px', color: 'var(--color-text-muted)' }}>95% CI: 81.78% – 82.52%</span>
+                  </td>
+                  <td className="tabular-nums">
+                    <strong>677</strong> (38.03%)
+                    <br />
+                    <span style={{ fontSize: '10px', color: 'var(--color-text-muted)' }}>95% CI: 35.81% – 40.31%</span>
+                  </td>
+                  <td className="tabular-nums">
+                    <strong>41</strong> (1.28%)
+                    <br />
+                    <span style={{ fontSize: '10px', color: 'var(--color-text-muted)' }}>95% CI: 0.94% – 1.74%</span>
+                  </td>
+                  <td className="tabular-nums">
+                    <strong>350</strong> (90.44%)
+                    <br />
+                    <span style={{ fontSize: '10px', color: 'var(--color-text-muted)' }}>95% CI: 87.09% – 93.02%</span>
+                  </td>
+                  <td className="tabular-nums">
+                    <strong>3</strong> (42.86%)
+                    <br />
+                    <span style={{ fontSize: '10px', color: 'var(--color-text-muted)' }}>95% CI: 15.82% – 74.95%</span>
+                  </td>
+                </tr>
+                <tr>
+                  <td>
+                    <span className="level-badge level-badge-moderate" style={{ padding: '2px 8px', borderRadius: 4, fontWeight: 700, fontSize: '11px' }}>
+                      MODERATE (25 ≤ R &lt; 60)
+                    </span>
+                  </td>
+                  <td className="tabular-nums">
+                    <strong>7,137</strong> (17.71%)
+                    <br />
+                    <span style={{ fontSize: '10px', color: 'var(--color-text-muted)' }}>95% CI: 17.34% – 18.08%</span>
+                  </td>
+                  <td className="tabular-nums">
+                    <strong>564</strong> (31.69%)
+                    <br />
+                    <span style={{ fontSize: '10px', color: 'var(--color-text-muted)' }}>95% CI: 29.57% – 33.88%</span>
+                  </td>
+                  <td className="tabular-nums">
+                    <strong>480</strong> (15.00%)
+                    <br />
+                    <span style={{ fontSize: '10px', color: 'var(--color-text-muted)' }}>95% CI: 13.81% – 16.29%</span>
+                  </td>
+                  <td className="tabular-nums">
+                    <strong>35</strong> (9.04%)
+                    <br />
+                    <span style={{ fontSize: '10px', color: 'var(--color-text-muted)' }}>95% CI: 6.54% – 12.37%</span>
+                  </td>
+                  <td className="tabular-nums">
+                    <strong>4</strong> (57.14%)
+                    <br />
+                    <span style={{ fontSize: '10px', color: 'var(--color-text-muted)' }}>95% CI: 25.05% – 84.18%</span>
+                  </td>
+                </tr>
+                <tr>
+                  <td>
+                    <span className="level-badge level-badge-high" style={{ padding: '2px 8px', borderRadius: 4, fontWeight: 700, fontSize: '11px' }}>
+                      HIGH (R ≥ 60)
+                    </span>
+                  </td>
+                  <td className="tabular-nums">
+                    <strong>54</strong> (0.13%)
+                    <br />
+                    <span style={{ fontSize: '10px', color: 'var(--color-text-muted)' }}>95% CI: 0.10% – 0.18%</span>
+                  </td>
+                  <td className="tabular-nums">
+                    <strong>539</strong> (30.28%)
+                    <br />
+                    <span style={{ fontSize: '10px', color: 'var(--color-text-muted)' }}>95% CI: 28.20% – 32.45%</span>
+                  </td>
+                  <td className="tabular-nums">
+                    <strong>2,678</strong> (83.71%)
+                    <br />
+                    <span style={{ fontSize: '10px', color: 'var(--color-text-muted)' }}>95% CI: 82.40% – 84.95%</span>
+                  </td>
+                  <td className="tabular-nums">
+                    <strong>2</strong> (0.52%)
+                    <br />
+                    <span style={{ fontSize: '10px', color: 'var(--color-text-muted)' }}>95% CI: 0.14% – 1.86%</span>
+                  </td>
+                  <td className="tabular-nums">
+                    <strong>0</strong> (0.00%)
+                    <br />
+                    <span style={{ fontSize: '10px', color: 'var(--color-text-muted)' }}>95% CI: 0.00% – 35.43%</span>
+                  </td>
+                </tr>
+                <tr>
+                  <td>
+                    <span style={{ padding: '2px 8px', borderRadius: 4, fontWeight: 700, fontSize: '11px', backgroundColor: '#EDE4D0', color: 'var(--color-text-muted)' }}>
+                      INCONCLUSIVE (Q &lt; 0.50)
+                    </span>
+                  </td>
+                  <td className="tabular-nums">
+                    <strong>2</strong> (0.00%)
+                  </td>
+                  <td className="tabular-nums">
+                    <strong>0</strong> (0.00%)
+                  </td>
+                  <td className="tabular-nums">
+                    <strong>0</strong> (0.00%)
+                  </td>
+                  <td className="tabular-nums">
+                    <strong>0</strong> (0.00%)
+                  </td>
+                  <td className="tabular-nums">
+                    <strong>0</strong> (0.00%)
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p style={{ fontSize: '0.75rem', color: 'var(--color-text-muted)', marginTop: 'var(--space-2)', lineHeight: 1.4 }}>
+            <strong>Transparent Error Disclosure:</strong> 41 Ventricular ectopic (V) beats (1.28%) and 677 Supraventricular ectopic (S) beats (38.03%) fall into LOW risk, primarily due to non-premature coupling or subtle morphology. 350 Fusion (F) beats (90.44%) land in LOW risk because Random Forest has 0.00 recall for F beats and classifies them as normal N beats. This table honestly documents the empirical behavior of provisional screening levels on held-out test data.
+          </p>
         </div>
       </section>
 

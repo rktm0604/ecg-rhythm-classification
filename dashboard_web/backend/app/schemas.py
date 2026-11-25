@@ -122,12 +122,26 @@ class WaveformAnalysisData(BaseModel):
     r_amplitude: float
     polarity: int
     baseline: float
+    qrs_duration_ms: Optional[float] = None
+    qrs_duration_samples: Optional[float] = None
+    qrs_onset_sample: Optional[float] = None
+    qrs_offset_sample: Optional[float] = None
+    qrs_duration_status: Optional[str] = None
+    qrs_fwhm_ms: Optional[float] = None
+    qrs_fwhm_samples: Optional[float] = None
+    qrs_fwhm_left_sample: Optional[float] = None
+    qrs_fwhm_right_sample: Optional[float] = None
     qrs_width_ms: float
     qrs_method: str
-    area_asymmetry: float
+    area_asymmetry: Optional[float] = None
+    area_asymmetry_status: Optional[str] = None
     hr_prev_bpm: float
     hr_next_bpm: Optional[float] = None
     prematurity_index: float
+    pause_ratio_PR: Optional[float] = None
+    pair_sum_ratio_SR: Optional[float] = None
+    pause_pattern_label: Optional[str] = None
+    irregularity_I: Optional[float] = None
     compensatory_pause_ratio: Optional[float] = None
     cpr_note: str
     quality: SignalQualityData

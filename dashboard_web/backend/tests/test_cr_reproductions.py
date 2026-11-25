@@ -63,7 +63,7 @@ def test_reproduce_cr06_risk_weights_config_discrepancy():
 
 
 def test_reproduce_cr07_morphology_saturation():
-    """CR-07: Morphology score M saturates to 1.000 for normal N beat due to reference stats mismatch."""
+    """CR-07: Verify morphology score M for normal N beat is not saturated (median <= 0.35, resolved)."""
     samples_file = REPO_ROOT / "dashboard_web" / "backend" / "sample_beats.json"
     with open(samples_file, "r") as f:
         samples = json.load(f)
@@ -83,12 +83,12 @@ def test_reproduce_cr07_morphology_saturation():
         r_amplitude=wave_analysis["r_amplitude"],
         area_asymmetry=wave_analysis["area_asymmetry"],
     )
-    # OBSERVED: For a normal N beat, morphology score M is saturated or excessively high (>= 0.8)
-    assert morph["morphology_score"] >= 0.8
+    # RESOLVED: Normal beat morphology score M is well below saturation (< 0.50, typically ~0.1 to 0.3)
+    assert morph["morphology_score"] < 0.50
 
 
 def test_reproduce_cr08_qrs_fwhm_underestimation():
-    """CR-08: Current half-amplitude width (FWHM) measures ~22 ms, underestimating true QRS duration."""
+    """CR-08: Verify QRS duration estimated via derivative threshold method is available and realistic."""
     samples_file = REPO_ROOT / "dashboard_web" / "backend" / "sample_beats.json"
     with open(samples_file, "r") as f:
         samples = json.load(f)
@@ -100,37 +100,46 @@ def test_reproduce_cr08_qrs_fwhm_underestimation():
         rr_next=normal_sample.get("rr_next"),
         rr_local=normal_sample["rr_local"],
     )
-    # OBSERVED: Half-amplitude width is only ~22.2 ms (8 samples at 360 Hz)
-    assert wave_analysis["qrs_width_ms"] < 35.0
-    # In Revision 2, a derivative-based QRS duration method (onset to offset) must be added.
+    # RESOLVED: Both FWHM and derivative QRS duration are reported with onset/offset samples
+    assert "qrs_duration_ms" in wave_analysis and wave_analysis["qrs_duration_ms"] is not None
+    assert "qrs_fwhm_ms" in wave_analysis and wave_analysis["qrs_fwhm_ms"] is not None
+    assert wave_analysis["qrs_onset_sample"] is not None
+    assert wave_analysis["qrs_offset_sample"] is not None
 
 
 def test_reproduce_cr09_cpr_metric_ambiguity():
-    """CR-09: CPR = (rr_prev + rr_next) / (2 * rr_ref) is ~1.0 for BOTH regular rhythm
-    and a full compensatory pause, so it cannot discriminate."""
-    rr_ref = 280.0
-    # Regular rhythm:
-    rr_prev_reg, rr_next_reg = 280.0, 280.0
-    cpr_reg = (rr_prev_reg + rr_next_reg) / (2 * rr_ref)
+    """CR-09: Verify separate Pause Ratio PR and Pair-sum Ratio SR discriminate compensatory pause from regular rhythm."""
+    from dashboard_web.backend.app.signal_analysis import compute_rhythm_indices
 
-    # Full compensatory pause with premature beat:
-    rr_prev_pvc, rr_next_pvc = 200.0, 360.0
-    cpr_pvc = (rr_prev_pvc + rr_next_pvc) / (2 * rr_ref)
+    # Regular rhythm: rr_prev=280, rr_next=280, rr_local=280
+    rhythm_reg = compute_rhythm_indices(rr_prev=280.0, rr_next=280.0, rr_local=280.0)
+    # Compensatory pause (PVC): rr_prev=200 (premature), rr_next=360 (pause), rr_local=280
+    rhythm_pvc = compute_rhythm_indices(rr_prev=200.0, rr_next=360.0, rr_local=280.0)
 
-    # OBSERVED: Both yield identical 1.0! Cannot discriminate pause from regular rhythm.
-    assert cpr_reg == pytest.approx(1.0)
-    assert cpr_pvc == pytest.approx(1.0)
-    # Required in Revision 2: Separate Pause Ratio PR = rr_next / rr_ref and Pair-sum Ratio SR = (rr_prev + rr_next) / (2 * rr_ref)
+    # RESOLVED: While SR is 1.0 for both, PR clearly discriminates (1.0 vs 1.286)
+    assert rhythm_reg["pair_sum_ratio_SR"] == pytest.approx(1.0)
+    assert rhythm_pvc["pair_sum_ratio_SR"] == pytest.approx(1.0)
+    assert rhythm_reg["pause_ratio_PR"] == pytest.approx(1.0)
+    assert rhythm_pvc["pause_ratio_PR"] == pytest.approx(360.0 / 280.0)
+
+    assert "compensatory pause" in rhythm_pvc["pause_pattern_label"]
+    assert "compensatory pause" not in rhythm_reg["pause_pattern_label"]
 
 
 def test_reproduce_cr10_flatline_on_quantized_signal():
-    """CR-10: Current flatline metric counts any consecutive equal samples, firing on quantized ECG data."""
+    """CR-10: Quantization-aware flatline metric does not false-positive on quantized ECG data."""
     # Create clean sine signal quantized to integer steps (like ADC data)
     t = np.linspace(0, 1, 200)
-    sig = np.round(10.0 * np.sin(2 * np.pi * 1.5 * t))  # rounded/quantized
-    q_res = compute_signal_quality(sig.tolist(), fs=360.0)
-    # OBSERVED: Discrete flat steps cause non-zero flatline fraction
-    assert q_res["f_flat"] > 0.0
+    sig = np.round(10.0 * np.sin(2 * np.pi * 1.5 * t))
+    q_res = compute_signal_quality(sig, fs=360.0)
+    # RESOLVED: Short step plateaus <= L_ok (18 samples) are ignored; f_flat is 0.0
+    assert q_res["f_flat"] == 0.0
+
+    # But an actual flatline spanning 60% of window (120 samples > 18) triggers:
+    flat_sig = np.zeros(200)
+    flat_sig[:80] = np.sin(np.linspace(0, 3, 80))
+    q_flat = compute_signal_quality(flat_sig, fs=360.0)
+    assert q_flat["f_flat"] > 0.4
 
 
 def test_reproduce_cr12_record_count_and_corrupted_204():

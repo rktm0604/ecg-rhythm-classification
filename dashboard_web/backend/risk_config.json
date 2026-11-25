@@ -7,7 +7,7 @@
     "Q": 0.5
   },
   "risk_formula_weights": {
-    "model_severity": 0.60,
+    "model_severity": 0.6,
     "rhythm_irregularity": 0.25,
     "morphology_deviation": 0.15
   },
@@ -22,11 +22,23 @@
     "low": 0.4,
     "high": 0.7
   },
+  "morphology_epsilon": 0.0001,
+  "pause_thresholds": {
+    "pi_premature": 0.85,
+    "pr_pause": 1.15,
+    "sr_min": 0.9,
+    "sr_max": 1.1,
+    "note": "heuristic, not tuned"
+  },
+  "flatline_tolerances": {
+    "span_fraction": 0.005,
+    "ok_duration_sec": 0.05
+  },
   "signal_quality": {
     "min_acceptable_score": 0.5,
     "hf_cutoff_hz": 40.0,
     "hf_energy_normalization": 0.3,
-    "flatline_delta_threshold": 1e-6,
+    "flatline_delta_threshold": 1e-06,
     "clipping_margin_fraction": 0.001
   },
   "rhythm": {
@@ -35,5 +47,218 @@
   "wording": {
     "disclaimer": "Model-estimated screening level. Not a medical device or diagnosis. Consult a qualified clinician for any health concern.",
     "low_confidence_high_risk_warning": "High score, low confidence: do not over-interpret"
+  },
+  "ds2_level_distribution": {
+    "total_test_beats": 45673,
+    "classes": [
+      "N",
+      "S",
+      "V",
+      "F",
+      "Q"
+    ],
+    "levels": [
+      "LOW",
+      "MODERATE",
+      "HIGH",
+      "INCONCLUSIVE"
+    ],
+    "class_totals": {
+      "N": 40300,
+      "S": 1780,
+      "V": 3199,
+      "F": 387,
+      "Q": 7
+    },
+    "rows": {
+      "LOW": {
+        "N": {
+          "count": 33107,
+          "proportion": 0.8215136476426799,
+          "percentage": 82.15,
+          "ci_lower": 0.8177,
+          "ci_upper": 0.8252,
+          "ci_lower_pct": 81.77,
+          "ci_upper_pct": 82.52
+        },
+        "S": {
+          "count": 677,
+          "proportion": 0.38033707865168537,
+          "percentage": 38.03,
+          "ci_lower": 0.3581,
+          "ci_upper": 0.4031,
+          "ci_lower_pct": 35.81,
+          "ci_upper_pct": 40.31
+        },
+        "V": {
+          "count": 41,
+          "proportion": 0.012816505157861832,
+          "percentage": 1.28,
+          "ci_lower": 0.0095,
+          "ci_upper": 0.0173,
+          "ci_lower_pct": 0.95,
+          "ci_upper_pct": 1.73
+        },
+        "F": {
+          "count": 350,
+          "proportion": 0.9043927648578811,
+          "percentage": 90.44,
+          "ci_lower": 0.871,
+          "ci_upper": 0.9298,
+          "ci_lower_pct": 87.1,
+          "ci_upper_pct": 92.98
+        },
+        "Q": {
+          "count": 3,
+          "proportion": 0.42857142857142855,
+          "percentage": 42.86,
+          "ci_lower": 0.1582,
+          "ci_upper": 0.7495,
+          "ci_lower_pct": 15.82,
+          "ci_upper_pct": 74.95
+        }
+      },
+      "MODERATE": {
+        "N": {
+          "count": 7137,
+          "proportion": 0.17709677419354838,
+          "percentage": 17.71,
+          "ci_lower": 0.1734,
+          "ci_upper": 0.1809,
+          "ci_lower_pct": 17.34,
+          "ci_upper_pct": 18.09
+        },
+        "S": {
+          "count": 564,
+          "proportion": 0.31685393258426964,
+          "percentage": 31.69,
+          "ci_lower": 0.2957,
+          "ci_upper": 0.3388,
+          "ci_lower_pct": 29.57,
+          "ci_upper_pct": 33.88
+        },
+        "V": {
+          "count": 480,
+          "proportion": 0.15004688965301657,
+          "percentage": 15.0,
+          "ci_lower": 0.1381,
+          "ci_upper": 0.1628,
+          "ci_lower_pct": 13.81,
+          "ci_upper_pct": 16.28
+        },
+        "F": {
+          "count": 35,
+          "proportion": 0.09043927648578812,
+          "percentage": 9.04,
+          "ci_lower": 0.0657,
+          "ci_upper": 0.1232,
+          "ci_lower_pct": 6.57,
+          "ci_upper_pct": 12.32
+        },
+        "Q": {
+          "count": 4,
+          "proportion": 0.5714285714285714,
+          "percentage": 57.14,
+          "ci_lower": 0.2505,
+          "ci_upper": 0.8418,
+          "ci_lower_pct": 25.05,
+          "ci_upper_pct": 84.18
+        }
+      },
+      "HIGH": {
+        "N": {
+          "count": 54,
+          "proportion": 0.0013399503722084367,
+          "percentage": 0.13,
+          "ci_lower": 0.001,
+          "ci_upper": 0.0017,
+          "ci_lower_pct": 0.1,
+          "ci_upper_pct": 0.17
+        },
+        "S": {
+          "count": 539,
+          "proportion": 0.30280898876404494,
+          "percentage": 30.28,
+          "ci_lower": 0.2819,
+          "ci_upper": 0.3246,
+          "ci_lower_pct": 28.19,
+          "ci_upper_pct": 32.46
+        },
+        "V": {
+          "count": 2678,
+          "proportion": 0.8371366051891216,
+          "percentage": 83.71,
+          "ci_lower": 0.8239,
+          "ci_upper": 0.8495,
+          "ci_lower_pct": 82.39,
+          "ci_upper_pct": 84.95
+        },
+        "F": {
+          "count": 2,
+          "proportion": 0.00516795865633075,
+          "percentage": 0.52,
+          "ci_lower": 0.0014,
+          "ci_upper": 0.0186,
+          "ci_lower_pct": 0.14,
+          "ci_upper_pct": 1.86
+        },
+        "Q": {
+          "count": 0,
+          "proportion": 0.0,
+          "percentage": 0.0,
+          "ci_lower": 0.0,
+          "ci_upper": 0.3543,
+          "ci_lower_pct": 0.0,
+          "ci_upper_pct": 35.43
+        }
+      },
+      "INCONCLUSIVE": {
+        "N": {
+          "count": 2,
+          "proportion": 4.9627791563275434e-05,
+          "percentage": 0.0,
+          "ci_lower": 0.0,
+          "ci_upper": 0.0002,
+          "ci_lower_pct": 0.0,
+          "ci_upper_pct": 0.02
+        },
+        "S": {
+          "count": 0,
+          "proportion": 0.0,
+          "percentage": 0.0,
+          "ci_lower": 0.0,
+          "ci_upper": 0.0022,
+          "ci_lower_pct": 0.0,
+          "ci_upper_pct": 0.22
+        },
+        "V": {
+          "count": 0,
+          "proportion": 0.0,
+          "percentage": 0.0,
+          "ci_lower": 0.0,
+          "ci_upper": 0.0012,
+          "ci_lower_pct": 0.0,
+          "ci_upper_pct": 0.12
+        },
+        "F": {
+          "count": 0,
+          "proportion": 0.0,
+          "percentage": 0.0,
+          "ci_lower": 0.0,
+          "ci_upper": 0.0098,
+          "ci_lower_pct": 0.0,
+          "ci_upper_pct": 0.98
+        },
+        "Q": {
+          "count": 0,
+          "proportion": 0.0,
+          "percentage": 0.0,
+          "ci_lower": 0.0,
+          "ci_upper": 0.3543,
+          "ci_lower_pct": 0.0,
+          "ci_upper_pct": 35.43
+        }
+      }
+    }
   }
 }

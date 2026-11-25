@@ -6,6 +6,7 @@ from dashboard_web.backend.app.signal_analysis import (
     compute_baseline,
     compute_r_amplitude_and_polarity,
     compute_qrs_width_half_amplitude,
+    compute_qrs_duration_derivative,
     compute_area_asymmetry,
     compute_rhythm_indices,
     compute_signal_quality,
@@ -59,7 +60,7 @@ def test_half_amplitude_qrs_width_synthetic_triangle():
         w[j] = (100 - j) * (peak_amp / 10.0)
 
     res = compute_qrs_width_half_amplitude(w, r_peak_idx=r_peak, fs=fs)
-    assert res["method"] == "half-amplitude width"
+    assert res["method"] == "R-wave half-amplitude width (FWHM)"
     # Width in samples should be 10.0 (95.0 - 85.0)
     assert pytest.approx(res["qrs_width_samples"], abs=1e-3) == 10.0
     # Width in ms: (10 / 360) * 1000 = 27.777... ms
@@ -95,15 +96,68 @@ def test_rhythm_indices_exact_math():
     assert pytest.approx(res1["hr_prev_bpm"], abs=1e-3) == 60.0
     assert pytest.approx(res1["hr_next_bpm"], abs=1e-3) == 120.0
     assert pytest.approx(res1["prematurity_index"], abs=1e-3) == 1.0
-    # CPR = (360 + 180) / (2 * 360) = 540 / 720 = 0.75
+    # PR = 180 / 360 = 0.5, SR = (360 + 180) / (2 * 360) = 540 / 720 = 0.75
+    assert pytest.approx(res1["pause_ratio_PR"], abs=1e-3) == 0.5
+    assert pytest.approx(res1["pair_sum_ratio_SR"], abs=1e-3) == 0.75
     assert pytest.approx(res1["compensatory_pause_ratio"], abs=1e-3) == 0.75
     assert "Phase 2 offline" in res1["cpr_note"]
 
-    # 2. Phase 4 causal (no rr_next): CPR should be None
+    # 2. Phase 4 causal (no rr_next): CPR and PR should be None
     res2 = compute_rhythm_indices(rr_prev=270.0, rr_next=None, rr_local=300.0, fs=fs)
     assert pytest.approx(res2["prematurity_index"], abs=1e-3) == 0.9
+    assert res2["pause_ratio_PR"] is None
+    assert res2["pair_sum_ratio_SR"] is None
     assert res2["compensatory_pause_ratio"] is None
     assert "Phase 4 causal" in res2["cpr_note"]
+
+
+def test_qrs_duration_derivative_synthetic_gaussian():
+    """Verify derivative-based QRS duration on synthetic Gaussian QRS."""
+    fs = 360.0
+    t = np.arange(200) / fs
+    r_idx = 90
+    t0 = r_idx / fs
+    # Gaussian peak with sigma ~ 17 ms (FWHM ~ 40 ms, base duration ~ 80 ms)
+    sigma = 0.017
+    gaussian = 2.0 * np.exp(-((t - t0) ** 2) / (2 * sigma**2))
+
+    res = compute_qrs_duration_derivative(gaussian, r_peak_idx=r_idx, fs=fs)
+    assert res["status"] == "available"
+    assert res["qrs_duration_ms"] is not None
+    # 80 ms at 360 Hz is ~28.8 samples; verify duration is within 80 ms +/- 15 ms
+    assert 60.0 <= res["qrs_duration_ms"] <= 110.0
+    assert res["onset_sample"] < r_idx < res["offset_sample"]
+
+
+def test_qrs_duration_derivative_phase4_causal():
+    """Verify Phase 4 causal window where R is at sample 199 (end of window)."""
+    fs = 360.0
+    w = np.zeros(200)
+    w[199] = 2.0
+    w[195:199] = np.linspace(0.5, 1.8, 4)
+
+    res = compute_qrs_duration_derivative(w, r_peak_idx=199, fs=fs)
+    assert res["status"] == "not available (window ends at R)"
+    assert res["qrs_duration_ms"] is None
+    assert res["offset_sample"] is None
+    assert res["onset_sample"] is not None
+
+
+def test_qrs_duration_derivative_flat_and_noise():
+    """Verify derivative-based QRS duration on flat signal and high noise."""
+    fs = 360.0
+    # Flat signal
+    flat = np.ones(200)
+    res_flat = compute_qrs_duration_derivative(flat, r_peak_idx=90, fs=fs)
+    assert res_flat["status"] == "available"
+    assert res_flat["qrs_duration_ms"] >= 0.0
+
+    # High frequency noise
+    np.random.seed(42)
+    noise = np.random.normal(0, 1, 200)
+    res_noise = compute_qrs_duration_derivative(noise, r_peak_idx=90, fs=fs)
+    assert res_noise["status"] == "available"
+    assert res_noise["qrs_duration_ms"] is not None
 
 
 def test_signal_quality_flatline_artifact():

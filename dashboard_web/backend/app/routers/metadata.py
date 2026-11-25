@@ -8,6 +8,7 @@ BACKEND_DIR = Path(__file__).resolve().parents[2]
 
 
 @router.get("/class-info")
+@router.get("/metadata/class-info")
 def get_class_info():
     """Returns single-source AAMI class metadata derived from pipeline.py constants."""
     file_path = BACKEND_DIR / "class_info.json"
@@ -18,6 +19,7 @@ def get_class_info():
 
 
 @router.get("/pipeline-facts")
+@router.get("/metadata/pipeline-facts")
 def get_pipeline_facts():
     """Returns canonical pipeline facts, record splits, and window definitions."""
     file_path = BACKEND_DIR / "pipeline_facts.json"
@@ -28,6 +30,7 @@ def get_pipeline_facts():
 
 
 @router.get("/risk-config")
+@router.get("/metadata/risk-config")
 def get_risk_config():
     """Returns single-source risk formula weights, cutpoints, and thresholds."""
     file_path = BACKEND_DIR / "risk_config.json"
