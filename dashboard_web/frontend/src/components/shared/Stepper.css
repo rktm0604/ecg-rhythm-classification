@@ -1,0 +1,150 @@
+.shared-stepper {
+  width: 100%;
+  margin-bottom: var(--space-4);
+}
+
+.stepper-list {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  list-style: none;
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+}
+
+.stepper-list-item {
+  flex: 0 1 auto;
+  display: flex;
+  justify-content: center;
+}
+
+.stepper-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  background: transparent;
+  border: none;
+  padding: var(--space-1) var(--space-2);
+  cursor: pointer;
+  min-width: 72px;
+  min-height: var(--tap-min);
+  border-radius: var(--radius-default);
+  transition: background-color var(--dur-fast) var(--ease-out);
+}
+
+.stepper-btn:hover:not([aria-disabled="true"]) {
+  background-color: var(--accent-weak);
+}
+
+.stepper-btn:focus-visible {
+  outline: var(--focus-outline);
+  outline-offset: var(--focus-offset);
+}
+
+.stepper-btn[aria-disabled="true"] {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.stepper-circle {
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-full);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: var(--font-size-sm);
+  font-weight: 700;
+  border: 2px solid var(--color-border);
+  background-color: var(--color-bg);
+  color: var(--color-text-muted);
+  flex-shrink: 0;
+}
+
+.stepper-btn.is-current .stepper-circle {
+  background-color: var(--color-primary);
+  border-color: var(--color-primary);
+  color: #FFFFFF;
+}
+
+.stepper-btn.is-complete .stepper-circle {
+  background-color: var(--color-success-bg);
+  border-color: var(--color-success);
+  color: var(--color-success-text);
+}
+
+.stepper-label {
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+  color: var(--color-text-muted);
+  text-align: center;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+
+.stepper-btn.is-current .stepper-label {
+  color: var(--color-primary);
+  font-weight: 700;
+}
+
+.stepper-btn.is-complete .stepper-label {
+  color: var(--color-text);
+}
+
+.stepper-connector {
+  flex: 1 1 24px;
+  height: 2px;
+  background-color: var(--color-border);
+  margin-top: 20px; /* aligns vertically with 32px circle center + padding */
+  min-width: 12px;
+}
+
+/* Mobile Compact Bar */
+.stepper-mobile {
+  display: none;
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-default);
+  padding: var(--space-3) var(--space-4);
+}
+
+.stepper-mobile-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: var(--font-size-sm);
+  margin-bottom: var(--space-2);
+  color: var(--color-text);
+}
+
+.stepper-mobile-pct {
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+  font-weight: 600;
+}
+
+.stepper-mobile-track {
+  height: 6px;
+  background-color: var(--color-surface-alt);
+  border-radius: var(--radius-full);
+  overflow: hidden;
+}
+
+.stepper-mobile-fill {
+  height: 100%;
+  background-color: var(--color-primary);
+  transition: width var(--dur) var(--ease-out);
+}
+
+@media (max-width: 640px) {
+  .stepper-list {
+    display: none;
+  }
+  .stepper-mobile {
+    display: block;
+  }
+}

@@ -1,0 +1,64 @@
+.inline-alert {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-default);
+  border: 1px solid var(--color-border);
+  font-size: var(--font-size-sm);
+  line-height: 1.5;
+}
+
+.inline-alert.severity-info {
+  background-color: var(--accent-weak);
+  border-color: var(--color-primary);
+  color: var(--color-text);
+}
+.inline-alert.severity-info .inline-alert-icon {
+  color: var(--color-primary);
+}
+
+.inline-alert.severity-success {
+  background-color: var(--color-success-bg);
+  border-color: var(--color-success);
+  color: var(--color-success-text);
+}
+.inline-alert.severity-success .inline-alert-icon {
+  color: var(--color-success);
+}
+
+.inline-alert.severity-warning {
+  background-color: var(--color-warning-bg);
+  border-color: var(--color-warning);
+  color: var(--color-warning-text);
+}
+.inline-alert.severity-warning .inline-alert-icon {
+  color: var(--color-warning);
+}
+
+.inline-alert.severity-error {
+  background-color: var(--color-error-bg);
+  border-color: var(--color-error);
+  color: var(--color-error-text);
+}
+.inline-alert.severity-error .inline-alert-icon {
+  color: var(--color-error);
+}
+
+.inline-alert-icon {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.inline-alert-content {
+  flex: 1;
+}
+
+.inline-alert-title {
+  font-weight: 700;
+  margin-bottom: 2px;
+}
+
+.inline-alert-action {
+  flex-shrink: 0;
+}

@@ -1,0 +1,56 @@
+.level-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 3px 8px;
+  border-radius: var(--radius-full);
+  font-weight: 600;
+  line-height: 1;
+  border: 1px solid transparent;
+  min-height: 24px;
+}
+
+.level-badge.size-sm {
+  font-size: var(--font-size-xs);
+  padding: 2px 6px;
+}
+
+.level-badge.size-md {
+  font-size: var(--font-size-sm);
+  padding: 4px 10px;
+}
+
+.level-badge.size-lg {
+  font-size: var(--font-size-base);
+  padding: 6px 14px;
+}
+
+.level-badge-low {
+  background-color: var(--color-level-low-bg);
+  border-color: var(--color-level-low);
+  color: var(--color-level-low-text);
+}
+
+.level-badge-moderate {
+  background-color: var(--color-level-moderate-bg);
+  border-color: var(--color-level-moderate);
+  color: var(--color-level-moderate-text);
+}
+
+.level-badge-high {
+  background-color: var(--color-level-high-bg);
+  border-color: var(--color-level-high);
+  color: var(--color-level-high-text);
+}
+
+.level-badge-muted {
+  background-color: var(--color-tier-t0-bg);
+  border-color: var(--color-tier-t0);
+  color: var(--color-tier-t0-text);
+}
+
+.level-badge-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}

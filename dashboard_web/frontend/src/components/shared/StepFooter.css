@@ -1,0 +1,88 @@
+.step-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding-top: var(--space-4);
+  margin-top: var(--space-4);
+  border-top: 1px solid var(--color-border);
+}
+
+.step-footer-left,
+.step-footer-right {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+
+.step-footer-btn-primary,
+.step-footer-btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: var(--tap-min);
+  padding: 0 var(--space-4);
+  border-radius: var(--radius-default);
+  font-family: var(--font-body);
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  cursor: pointer;
+  transition: all var(--dur-fast) var(--ease-out);
+}
+
+.step-footer-btn-primary {
+  background-color: var(--color-primary);
+  color: #FFFFFF;
+  border: 1px solid var(--color-primary);
+}
+
+.step-footer-btn-primary:hover:not(:disabled) {
+  background-color: var(--color-primary-hover);
+}
+
+.step-footer-btn-primary:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.step-footer-btn-secondary {
+  background-color: var(--color-surface);
+  color: var(--color-text);
+  border: 1px solid var(--color-border);
+}
+
+.step-footer-btn-secondary:hover:not(:disabled) {
+  background-color: var(--color-surface-alt);
+}
+
+.step-footer-btn-secondary:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.step-footer-btn-primary:focus-visible,
+.step-footer-btn-secondary:focus-visible {
+  outline: var(--focus-outline);
+  outline-offset: var(--focus-offset);
+}
+
+.step-footer-disabled-reason {
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+  font-style: italic;
+}
+
+@media (max-width: 640px) {
+  .step-footer {
+    position: sticky;
+    bottom: 0;
+    background-color: var(--color-surface);
+    padding: var(--space-3);
+    margin: 0 calc(var(--space-4) * -1);
+    box-shadow: 0 -2px 8px rgba(43, 33, 24, 0.08);
+    z-index: 20;
+  }
+}

@@ -1,0 +1,187 @@
+.shared-ecg-viewer {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background-color: var(--color-surface);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.shared-ecg-viewer:focus-visible {
+  outline: var(--focus-outline);
+  outline-offset: var(--focus-offset);
+}
+
+.ecg-viewer-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  background-color: var(--color-bg);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.ecg-toolbar-group {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  flex-wrap: wrap;
+}
+
+.ecg-tool-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 36px;
+  padding: 0 10px;
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  color: var(--color-text);
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+  cursor: pointer;
+  transition: all var(--dur-fast) var(--ease-out);
+}
+
+.ecg-tool-btn:hover:not(:disabled) {
+  background-color: var(--color-surface-alt);
+}
+
+.ecg-tool-btn.is-active {
+  background-color: var(--color-primary);
+  color: #FFFFFF;
+  border-color: var(--color-primary);
+}
+
+.ecg-tool-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.ecg-tool-btn:focus-visible {
+  outline: var(--focus-outline);
+  outline-offset: 1px;
+}
+
+.ecg-viewer-plot {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+  cursor: grab;
+  user-select: none;
+}
+
+.shared-ecg-viewer.mode-add .ecg-viewer-plot {
+  cursor: crosshair;
+}
+
+.ecg-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.ecg-svg-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  pointer-events: auto;
+}
+
+.ecg-html-overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.ecg-peak-html-label {
+  position: absolute;
+  transform: translateX(-50%);
+  padding: 1px 5px;
+  border-radius: 4px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  color: var(--color-text);
+  box-shadow: 0 1px 2px rgba(43, 33, 24, 0.12);
+}
+
+.ecg-peak-html-label.is-flagged {
+  background-color: var(--color-warning-bg);
+  border-color: var(--color-warning);
+  color: var(--color-warning-text);
+}
+
+.ecg-readout-pill {
+  position: absolute;
+  top: 8px;
+  right: 10px;
+  background-color: rgba(255, 251, 240, 0.92);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  padding: 3px 8px;
+  font-size: 11px;
+  font-family: var(--font-mono);
+  color: var(--color-text);
+  display: flex;
+  gap: var(--space-3);
+  pointer-events: none;
+}
+
+.ecg-minimap-container {
+  height: 32px;
+  width: 100%;
+  border-top: 1px solid var(--color-border);
+  cursor: pointer;
+}
+
+.ecg-minimap-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.ecg-peaks-table-wrap {
+  max-height: 220px;
+  overflow-y: auto;
+  border-top: 1px solid var(--color-border);
+}
+
+.ecg-peaks-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--font-size-xs);
+}
+
+.ecg-peaks-table th,
+.ecg-peaks-table td {
+  padding: 6px 10px;
+  text-align: left;
+  border-bottom: 1px solid var(--color-border-subtle);
+}
+
+.ecg-peaks-table th {
+  background-color: var(--color-bg);
+  font-weight: 600;
+  color: var(--color-text-muted);
+  position: sticky;
+  top: 0;
+}
+
+.ecg-peaks-table tr {
+  cursor: pointer;
+}
+
+.ecg-peaks-table tr:hover {
+  background-color: var(--accent-weak);
+}
+
+.ecg-peaks-table tr.is-selected {
+  background-color: var(--accent-weak);
+  font-weight: 600;
+}

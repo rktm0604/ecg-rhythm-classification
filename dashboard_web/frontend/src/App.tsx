@@ -10,10 +10,22 @@ import { TestPredictionsView } from './views/TestPredictionsView';
 import { CheckHeartbeatView } from './views/CheckHeartbeatView';
 import { UploadEcgView } from './views/UploadEcgView';
 import { MethodLimitationsView } from './views/MethodLimitationsView';
+import { DevComponentsView } from './views/DevComponentsView';
 import { ErrorBoundary } from './components/ErrorBoundary';
 
 
 export const App: React.FC = () => {
+  const isDevComponents =
+    typeof window !== 'undefined' &&
+    (window.location.pathname === '/dev/components' || window.location.hash === '#/dev/components');
+
+  if (isDevComponents) {
+    return (
+      <ErrorBoundary viewName="Dev Components">
+        <DevComponentsView />
+      </ErrorBoundary>
+    );
+  }
 
   const [activeView, setActiveView] = useState<ViewKey>('overview');
   const [isSidebarOpenMobile, setIsSidebarOpenMobile] = useState<boolean>(false);

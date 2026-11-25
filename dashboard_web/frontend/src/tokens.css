@@ -18,24 +18,54 @@
   /* Accents */
   --color-primary: #1F5F5B;
   --color-primary-hover: #164643;
+  --accent-weak: rgba(31, 95, 91, 0.08);
   --color-secondary: #B5532F;
   --color-secondary-hover: #944224;
+
+  /* Focus Indicator (Section 3.2: 3px outline, 2px offset) */
+  --focus: #1F5F5B;
+  --focus-outline: 3px solid var(--focus);
+  --focus-offset: 2px;
+  --tap-min: 44px;
 
   /* 3-Level Categorization (Always icon + text) */
   --color-level-low: #3F7D4E;
   --color-level-low-bg: #E4F0E6;
+  --color-level-low-text: #1C5428;
   --color-level-moderate: #C98A1B;
   --color-level-moderate-bg: #FDF1D6;
+  --color-level-moderate-text: #7A5200;
   --color-level-high: #A63D40;
   --color-level-high-bg: #F8E3E1;
+  --color-level-high-text: #991B1B;
 
-  /* Status & Errors */
+  /* Status & Errors (WCAG AA text contrast tokens) */
   --color-error: #A63D40;
   --color-error-bg: #F8E3E1;
+  --color-error-text: #991B1B;
   --color-success: #3F7D4E;
   --color-success-bg: #E4F0E6;
+  --color-success-text: #1C5428;
   --color-warning: #C98A1B;
   --color-warning-bg: #FDF1D6;
+  --color-warning-text: #7A5200;
+
+  /* Tier & Step Color Tokens */
+  --color-tier-t0: #6B5B48;
+  --color-tier-t0-bg: #F3E9D2;
+  --color-tier-t0-text: #5C5346;
+  --color-tier-t1: #3F7D4E;
+  --color-tier-t1-bg: #E4F0E6;
+  --color-tier-t1-text: #1C5428;
+  --color-tier-t2: #C98A1B;
+  --color-tier-t2-bg: #FDF1D6;
+  --color-tier-t2-text: #7A5200;
+  --color-tier-t3: #C98A1B;
+  --color-tier-t3-bg: #FDF1D6;
+  --color-tier-t3-text: #7A5200;
+  --color-tier-t4: #DC2626;
+  --color-tier-t4-bg: #FEE2E2;
+  --color-tier-t4-text: #991B1B;
 
   /* AAMI 5-Class Colors */
   --color-class-n: #1F5F5B;
@@ -90,8 +120,29 @@
   --space-6: 32px;
   --space-7: 48px;
 
-  /* Navigation Dimensions */
+  /* Navigation Dimensions & Layout */
   --sidebar-width: 260px;
   --topbar-height: 56px;
   --disclaimer-height: 38px;
+  --page-max-width: 1200px;
+  --session-rail-width: 320px;
+
+  /* Motion & Timing */
+  --dur-fast: 150ms;
+  --dur: 200ms;
+  --ease-out: cubic-bezier(0, 0, 0.2, 1);
 }
+
+/* Accessible prefers-reduced-motion: disable animations and transitions */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --dur-fast: 0ms;
+    --dur: 0ms;
+  }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
