@@ -385,7 +385,7 @@ export const OverviewView: React.FC = () => {
               </div>
 
               <div className="metric-note" style={{ marginTop: 'auto' }}>
-                Records strictly assigned per de Chazal et al. (2004) protocol. Held-out test set DS2 is evaluated only
+                Records partitioned using a patient-independent DS1/DS2-style split adapted from de Chazal et al. (2004). Held-out test set DS2 is evaluated only
                 once with frozen hyperparameters.
               </div>
             </div>

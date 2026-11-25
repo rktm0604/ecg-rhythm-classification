@@ -5,6 +5,7 @@ import {
   Check,
   ChevronLeft,
   ChevronRight,
+  Download,
   FilterX,
   RotateCcw,
   X,
@@ -31,6 +32,8 @@ export const TestPredictionsView: React.FC = () => {
   const [trueClass, setTrueClass] = useState<string>('');
   const [record, setRecord] = useState<string>('');
   const [outcomeFilter, setOutcomeFilter] = useState<'all' | 'correct' | 'incorrect'>('all');
+  const [sortBy, setSortBy] = useState<string>('record');
+  const [sortOrder, setSortOrder] = useState<string>('asc');
   const [page, setPage] = useState<number>(1);
   const [pageSize, setPageSize] = useState<number>(50);
 
@@ -47,6 +50,8 @@ export const TestPredictionsView: React.FC = () => {
       if (trueClass) params.append('true_class', trueClass);
       if (record) params.append('record', record);
       params.append('limit', '1000');
+      params.append('sort_by', sortBy);
+      params.append('sort_order', sortOrder);
 
       const res = await fetch(`/api/phase2/predictions?${params.toString()}`);
       if (!res.ok) {
@@ -65,13 +70,15 @@ export const TestPredictionsView: React.FC = () => {
 
   useEffect(() => {
     fetchPredictions();
-  }, [model, trueClass, record]);
+  }, [model, trueClass, record, sortBy, sortOrder]);
 
   const handleResetFilters = () => {
     setModel('Random Forest');
     setTrueClass('');
     setRecord('');
     setOutcomeFilter('all');
+    setSortBy('record');
+    setSortOrder('asc');
     setPage(1);
   };
 
@@ -91,8 +98,6 @@ export const TestPredictionsView: React.FC = () => {
   }, [filteredRows, currentPage, pageSize]);
 
   const totalMatching = data ? data.total_matching : 0;
-  const correctCount = allRows.filter((r) => r.correct).length;
-  const matchAccuracy = allRows.length > 0 ? (correctCount / allRows.length) * 100 : 0;
 
   const availableRecords = data && data.available_records.length > 0 ? data.available_records : DEFAULT_RECORDS;
   const availableClasses = data && data.available_classes.length > 0 ? data.available_classes : DEFAULT_CLASSES;
@@ -192,6 +197,39 @@ export const TestPredictionsView: React.FC = () => {
             </select>
           </div>
 
+          {/* Sort By Field */}
+          <div className="filter-group">
+            <label htmlFor="sort-by-select" className="filter-label">
+              Sort By
+            </label>
+            <select
+              id="sort-by-select"
+              className="filter-select"
+              value={sortBy}
+              onChange={(e) => setSortBy(e.target.value)}
+            >
+              <option value="record">Record ID</option>
+              <option value="beat_index">Beat Index</option>
+              <option value="correct">Correctness</option>
+            </select>
+          </div>
+
+          {/* Sort Order Direction */}
+          <div className="filter-group">
+            <label htmlFor="sort-order-select" className="filter-label">
+              Order
+            </label>
+            <select
+              id="sort-order-select"
+              className="filter-select"
+              value={sortOrder}
+              onChange={(e) => setSortOrder(e.target.value)}
+            >
+              <option value="asc">Ascending</option>
+              <option value="desc">Descending</option>
+            </select>
+          </div>
+
           {/* Reset Filters Button */}
           <button
             type="button"
@@ -217,13 +255,42 @@ export const TestPredictionsView: React.FC = () => {
           </span>
         </div>
 
-        {allRows.length > 0 && (
-          <div style={{ display: 'flex', gap: 'var(--space-3)', alignItems: 'center' }}>
+        {totalMatching > 0 && (
+          <div style={{ display: 'flex', gap: 'var(--space-3)', alignItems: 'center', flexWrap: 'wrap' }}>
             <span>
-              Subset Accuracy: <strong>{matchAccuracy.toFixed(2)}%</strong> ({correctCount} / {allRows.length})
+              Accuracy over {totalMatching.toLocaleString()} matching beats:{' '}
+              <strong>{(data?.matching_accuracy_pct ?? 0).toFixed(2)}%</strong> (
+              {(data?.matching_correct_count ?? 0).toLocaleString()} / {totalMatching.toLocaleString()})
             </span>
-            <span style={{ color: 'var(--color-text-muted)' }}>·</span>
-            <span>Max Display Limit: 1,000 rows</span>
+            {totalMatching > allRows.length && (
+              <>
+                <span style={{ color: 'var(--color-text-muted)' }}>·</span>
+                <span className="display-cap-badge" style={{ fontStyle: 'italic', color: 'var(--color-text-muted)' }}>
+                  Showing first {allRows.length.toLocaleString()} of {totalMatching.toLocaleString()}
+                </span>
+              </>
+            )}
+            <a
+              href={`/api/phase2/predictions/export?model=${encodeURIComponent(model)}${trueClass ? `&true_class=${encodeURIComponent(trueClass)}` : ''}${record ? `&record=${encodeURIComponent(record)}` : ''}&sort_by=${sortBy}&sort_order=${sortOrder}`}
+              download
+              className="btn-download-csv"
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '0.35rem',
+                padding: '0.25rem 0.65rem',
+                fontSize: 'var(--font-size-xs)',
+                backgroundColor: 'var(--color-primary)',
+                color: '#ffffff',
+                borderRadius: 'var(--radius-sm)',
+                textDecoration: 'none',
+                fontWeight: 500,
+                marginLeft: 'auto'
+              }}
+            >
+              <Download size={13} />
+              Download all matching rows (CSV)
+            </a>
           </div>
         )}
       </div>

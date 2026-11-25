@@ -248,6 +248,8 @@ class ArtifactStore:
         record: str | None = None,
         limit: int = 1000,
         offset: int = 0,
+        sort_by: str = "record",
+        sort_order: str = "asc",
     ) -> dict[str, Any]:
         self.load_artifacts()
 
@@ -281,7 +283,38 @@ class ArtifactStore:
         matching_indices = np.where(mask)[0]
         total_matching = int(len(matching_indices))
 
-        limit = max(1, min(limit, 1000))
+        if total_matching > 0:
+            matching_correct = int(np.sum(y_test[matching_indices] == pred[matching_indices]))
+            matching_accuracy = float(matching_correct / total_matching)
+            matching_accuracy_pct = round(matching_accuracy * 100.0, 2)
+        else:
+            matching_correct = 0
+            matching_accuracy = 0.0
+            matching_accuracy_pct = 0.0
+
+        # Sort matching indices
+        if total_matching > 0 and sort_by in ("record", "beat_index", "correct"):
+            reverse = (sort_order.lower() == "desc")
+            if sort_by == "correct":
+                is_correct = (y_test[matching_indices] == pred[matching_indices])
+                sorted_order = np.argsort(is_correct.astype(int), kind="stable")
+                if reverse:
+                    sorted_order = sorted_order[::-1]
+                matching_indices = matching_indices[sorted_order]
+            elif sort_by == "beat_index":
+                beats = beat_idx[matching_indices]
+                sorted_order = np.argsort(beats, kind="stable")
+                if reverse:
+                    sorted_order = sorted_order[::-1]
+                matching_indices = matching_indices[sorted_order]
+            elif sort_by == "record":
+                recs = rec_test[matching_indices].astype(int)
+                sorted_order = np.argsort(recs, kind="stable")
+                if reverse:
+                    sorted_order = sorted_order[::-1]
+                matching_indices = matching_indices[sorted_order]
+
+        limit = max(1, min(limit, 100000))
         offset = max(0, offset)
 
         paginated_indices = matching_indices[offset : offset + limit]
@@ -300,6 +333,11 @@ class ArtifactStore:
         return {
             "total_matching": total_matching,
             "total_test_beats": len(y_test),
+            "matching_accuracy": matching_accuracy,
+            "matching_accuracy_pct": matching_accuracy_pct,
+            "matching_correct_count": matching_correct,
+            "sort_by": sort_by,
+            "sort_order": sort_order,
             "model": model,
             "limit": limit,
             "offset": offset,
@@ -307,6 +345,27 @@ class ArtifactStore:
             "available_classes": CANONICAL_LABELS,
             "rows": rows,
         }
+
+    def stream_predictions_csv(
+        self,
+        model: str = "Random Forest",
+        true_class: str | None = None,
+        record: str | None = None,
+        sort_by: str = "record",
+        sort_order: str = "asc",
+    ):
+        pred_data = self.get_predictions(
+            model=model,
+            true_class=true_class,
+            record=record,
+            limit=100000,
+            offset=0,
+            sort_by=sort_by,
+            sort_order=sort_order,
+        )
+        yield "record,beat_index,true_class,predicted_class,correct\n"
+        for row in pred_data["rows"]:
+            yield f"{row['record']},{row['beat_index']},{row['true_class']},{row['predicted_class']},{1 if row['correct'] else 0}\n"
 
 
 artifact_store = ArtifactStore()

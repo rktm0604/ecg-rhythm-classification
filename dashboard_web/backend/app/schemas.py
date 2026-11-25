@@ -78,6 +78,11 @@ class PredictionRow(BaseModel):
 class PredictionsResponse(BaseModel):
     total_matching: int
     total_test_beats: int
+    matching_accuracy: float = 0.0
+    matching_accuracy_pct: float = 0.0
+    matching_correct_count: int = 0
+    sort_by: str = "record"
+    sort_order: str = "asc"
     model: str
     limit: int
     offset: int

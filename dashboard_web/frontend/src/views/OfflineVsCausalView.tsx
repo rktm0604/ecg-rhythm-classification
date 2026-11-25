@@ -4,8 +4,6 @@ import {
   AlertTriangle,
   ArrowRight,
   RefreshCw,
-  TrendingDown,
-  TrendingUp,
 } from 'lucide-react';
 
 import { Phase4ComparisonData } from '../types';
@@ -43,9 +41,9 @@ export const OfflineVsCausalView: React.FC = () => {
     fetchComparison();
   }, []);
 
-  const formatDelta = (delta: number) => {
+  const formatSignedMetric = (delta: number, decimals: number = 4) => {
     const sign = delta > 0 ? '+' : '';
-    return `${sign}${(delta * 100).toFixed(2)}%`;
+    return `${sign}${delta.toFixed(decimals)}`;
   };
 
   const getDeltaClass = (delta: number) => {
@@ -105,9 +103,8 @@ export const OfflineVsCausalView: React.FC = () => {
             <div className="warning-alert-content">
               <h4 className="warning-alert-title">Domain Notice: Distinct Sample Populations (Descriptive Comparison Only)</h4>
               <p className="warning-alert-text">
-                Because window boundaries differ relative to MIT-BIH record start and end boundaries,
-                <strong> Phase 2 contains 45,673 test beats</strong> while <strong>Phase 4 contains 45,693 test beats</strong> ({' '}
-                <span className="tabular-nums">+20 beats</span>: +19 N, +1 S).
+                Descriptive comparison on different beat sets: Phase 2 evaluates <strong>45,673 test beats</strong> [R-90..R+109] while Phase 4 evaluates <strong>45,693 test beats</strong> [R-199..R] ({' '}
+                <span className="tabular-nums">+20 beats</span>: +19 N, +1 S) due to recording window boundary constraints. Not for model selection.
                 Differences reported below are <strong>descriptive engineering comparisons</strong> between two distinct operational
                 timelines, not a strictly paired statistical trial on identical sample instances.
               </p>
@@ -215,19 +212,8 @@ export const OfflineVsCausalView: React.FC = () => {
               <div className="delta-card-header">
                 <span className="delta-card-title">Random Forest</span>
                 {rfComp && (
-                  <span
-                    className={`delta-badge ${
-                      rfComp.macro_f1_difference_causal_minus_offline >= 0
-                        ? 'delta-positive'
-                        : 'delta-negative'
-                    }`}
-                  >
-                    {rfComp.macro_f1_difference_causal_minus_offline >= 0 ? (
-                      <TrendingUp size={14} />
-                    ) : (
-                      <TrendingDown size={14} />
-                    )}
-                    {formatDelta(rfComp.macro_f1_difference_causal_minus_offline)}
+                  <span className="delta-badge delta-neutral">
+                    {`Delta macro-F1 ${formatSignedMetric(rfComp.macro_f1_difference_causal_minus_offline)}`}
                   </span>
                 )}
               </div>
@@ -241,8 +227,8 @@ export const OfflineVsCausalView: React.FC = () => {
               </div>
               <div className="delta-submetrics">
                 <span>Accuracy: {(rfComp?.phase4_causal_accuracy ? rfComp.phase4_causal_accuracy * 100 : 0).toFixed(2)}%</span>
-                <span className={getDeltaClass(rfComp?.accuracy_difference_causal_minus_offline || 0)}>
-                  {formatDelta(rfComp?.accuracy_difference_causal_minus_offline || 0)}
+                <span className="delta-zero-text">
+                  Delta: {formatSignedMetric(rfComp?.accuracy_difference_causal_minus_offline || 0)}
                 </span>
               </div>
             </div>
@@ -252,19 +238,8 @@ export const OfflineVsCausalView: React.FC = () => {
               <div className="delta-card-header">
                 <span className="delta-card-title">1D-CNN</span>
                 {cnnComp && (
-                  <span
-                    className={`delta-badge ${
-                      cnnComp.macro_f1_difference_causal_minus_offline >= 0
-                        ? 'delta-positive'
-                        : 'delta-negative'
-                    }`}
-                  >
-                    {cnnComp.macro_f1_difference_causal_minus_offline >= 0 ? (
-                      <TrendingUp size={14} />
-                    ) : (
-                      <TrendingDown size={14} />
-                    )}
-                    {formatDelta(cnnComp.macro_f1_difference_causal_minus_offline)}
+                  <span className="delta-badge delta-neutral">
+                    {`Delta macro-F1 ${formatSignedMetric(cnnComp.macro_f1_difference_causal_minus_offline)}`}
                   </span>
                 )}
               </div>
@@ -278,8 +253,8 @@ export const OfflineVsCausalView: React.FC = () => {
               </div>
               <div className="delta-submetrics">
                 <span>Accuracy: {(cnnComp?.phase4_causal_accuracy ? cnnComp.phase4_causal_accuracy * 100 : 0).toFixed(2)}%</span>
-                <span className={getDeltaClass(cnnComp?.accuracy_difference_causal_minus_offline || 0)}>
-                  {formatDelta(cnnComp?.accuracy_difference_causal_minus_offline || 0)}
+                <span className="delta-zero-text">
+                  Delta: {formatSignedMetric(cnnComp?.accuracy_difference_causal_minus_offline || 0)}
                 </span>
               </div>
             </div>
@@ -289,9 +264,8 @@ export const OfflineVsCausalView: React.FC = () => {
               <div className="delta-card-header">
                 <span className="delta-card-title">RR-only Logistic Reg</span>
                 {rrComp && (
-                  <span className="delta-badge delta-negative">
-                    <TrendingDown size={14} />
-                    {formatDelta(rrComp.macro_f1_difference_causal_minus_offline)}
+                  <span className="delta-badge delta-neutral">
+                    {`Delta macro-F1 ${formatSignedMetric(rrComp.macro_f1_difference_causal_minus_offline)}`}
                   </span>
                 )}
               </div>
@@ -305,8 +279,8 @@ export const OfflineVsCausalView: React.FC = () => {
               </div>
               <div className="delta-submetrics">
                 <span>Accuracy: {(rrComp?.phase4_causal_accuracy ? rrComp.phase4_causal_accuracy * 100 : 0).toFixed(2)}%</span>
-                <span className={getDeltaClass(rrComp?.accuracy_difference_causal_minus_offline || 0)}>
-                  {formatDelta(rrComp?.accuracy_difference_causal_minus_offline || 0)}
+                <span className="delta-zero-text">
+                  Delta: {formatSignedMetric(rrComp?.accuracy_difference_causal_minus_offline || 0)}
                 </span>
               </div>
             </div>

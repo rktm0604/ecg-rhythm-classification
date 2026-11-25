@@ -7,6 +7,9 @@ const mockDefaultPredictions: PredictionsResponse = {
   model: 'Random Forest',
   total_matching: 45673,
   total_test_beats: 45673,
+  matching_accuracy: 0.9444,
+  matching_accuracy_pct: 94.44,
+  matching_correct_count: 43134,
   limit: 1000,
   offset: 0,
   available_records: [
@@ -27,6 +30,9 @@ const mockQAllPredictions: PredictionsResponse = {
   model: 'Random Forest',
   total_matching: 7,
   total_test_beats: 45673,
+  matching_accuracy: 0.0,
+  matching_accuracy_pct: 0.00,
+  matching_correct_count: 0,
   limit: 1000,
   offset: 0,
   available_records: [
@@ -49,6 +55,9 @@ const mockQRecord100Predictions: PredictionsResponse = {
   model: 'Random Forest',
   total_matching: 0,
   total_test_beats: 45673,
+  matching_accuracy: 0.0,
+  matching_accuracy_pct: 0.00,
+  matching_correct_count: 0,
   limit: 1000,
   offset: 0,
   available_records: [
@@ -128,6 +137,9 @@ describe('TestPredictionsView Component', () => {
 
     await waitFor(() => {
       expect(screen.getByText('45,673 of 45,673')).toBeInTheDocument();
+      expect(screen.getByText(/Accuracy over 45,673 matching beats:/i)).toBeInTheDocument();
+      expect(screen.getByText(/94.44%/i)).toBeInTheDocument();
+      expect(screen.getByRole('link', { name: /download all matching rows \(csv\)/i })).toBeInTheDocument();
     });
 
     // Check table headers and rows
@@ -142,6 +154,9 @@ describe('TestPredictionsView Component', () => {
 
     await waitFor(() => {
       expect(screen.getByText('45,673 of 45,673')).toBeInTheDocument();
+      expect(screen.getByText(/Accuracy over 45,673 matching beats:/i)).toBeInTheDocument();
+      expect(screen.getByText(/94.44%/i)).toBeInTheDocument();
+      expect(screen.getByRole('link', { name: /download all matching rows \(csv\)/i })).toBeInTheDocument();
     });
 
     const classSelect = screen.getByLabelText(/true class/i);
@@ -166,6 +181,9 @@ describe('TestPredictionsView Component', () => {
 
     await waitFor(() => {
       expect(screen.getByText('45,673 of 45,673')).toBeInTheDocument();
+      expect(screen.getByText(/Accuracy over 45,673 matching beats:/i)).toBeInTheDocument();
+      expect(screen.getByText(/94.44%/i)).toBeInTheDocument();
+      expect(screen.getByRole('link', { name: /download all matching rows \(csv\)/i })).toBeInTheDocument();
     });
 
     // Select True Class = Q
@@ -205,6 +223,9 @@ describe('TestPredictionsView Component', () => {
 
     await waitFor(() => {
       expect(screen.getByText('45,673 of 45,673')).toBeInTheDocument();
+      expect(screen.getByText(/Accuracy over 45,673 matching beats:/i)).toBeInTheDocument();
+      expect(screen.getByText(/94.44%/i)).toBeInTheDocument();
+      expect(screen.getByRole('link', { name: /download all matching rows \(csv\)/i })).toBeInTheDocument();
     });
 
     expect(screen.queryByText('No Matching Test Predictions Found')).not.toBeInTheDocument();
@@ -216,6 +237,9 @@ describe('TestPredictionsView Component', () => {
 
     await waitFor(() => {
       expect(screen.getByText('45,673 of 45,673')).toBeInTheDocument();
+      expect(screen.getByText(/Accuracy over 45,673 matching beats:/i)).toBeInTheDocument();
+      expect(screen.getByText(/94.44%/i)).toBeInTheDocument();
+      expect(screen.getByRole('link', { name: /download all matching rows \(csv\)/i })).toBeInTheDocument();
     });
 
     const outcomeSelect = screen.getByLabelText(/outcome/i);
@@ -236,6 +260,9 @@ describe('TestPredictionsView Component', () => {
 
     await waitFor(() => {
       expect(screen.getByText('45,673 of 45,673')).toBeInTheDocument();
+      expect(screen.getByText(/Accuracy over 45,673 matching beats:/i)).toBeInTheDocument();
+      expect(screen.getByText(/94.44%/i)).toBeInTheDocument();
+      expect(screen.getByRole('link', { name: /download all matching rows \(csv\)/i })).toBeInTheDocument();
     });
 
     const modelSelect = screen.getByLabelText(/model/i);

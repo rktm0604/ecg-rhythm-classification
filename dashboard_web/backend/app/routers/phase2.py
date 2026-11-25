@@ -8,6 +8,8 @@ from ..schemas import (
     PredictionsResponse,
 )
 
+from fastapi.responses import StreamingResponse
+
 router = APIRouter(prefix="/api/phase2", tags=["phase2"])
 
 
@@ -36,12 +38,41 @@ def get_predictions(
     record: Optional[str] = Query(None, description="Filter by DS2 record ID (e.g. '100', '213')"),
     limit: int = Query(1000, ge=1, le=1000, description="Max rows to return (capped at 1,000)"),
     offset: int = Query(0, ge=0, description="Offset for pagination"),
+    sort_by: str = Query("record", description="Sort by field: 'record', 'beat_index', or 'correct'"),
+    sort_order: str = Query("asc", description="Sort order: 'asc' or 'desc'"),
 ):
-    """Filters saved Phase 2 DS2 test predictions by model, true class, and record ID."""
+    """Filters saved Phase 2 DS2 test predictions by model, true class, and record ID with server-side accuracy."""
     return artifact_store.get_predictions(
         model=model,
         true_class=true_class,
         record=record,
         limit=limit,
         offset=offset,
+        sort_by=sort_by,
+        sort_order=sort_order,
+    )
+
+
+@router.get("/predictions/export")
+def export_predictions_csv(
+    model: str = Query("Random Forest", description="Model name"),
+    true_class: Optional[str] = Query(None, description="Filter by true class"),
+    record: Optional[str] = Query(None, description="Filter by DS2 record ID"),
+    sort_by: str = Query("record", description="Sort by field"),
+    sort_order: str = Query("asc", description="Sort order"),
+):
+    """Streams all matching predictions without display cap as a downloadable CSV file."""
+    generator = artifact_store.stream_predictions_csv(
+        model=model,
+        true_class=true_class,
+        record=record,
+        sort_by=sort_by,
+        sort_order=sort_order,
+    )
+    clean_model = model.lower().replace(" ", "_").replace("-", "_")
+    filename = f"predictions_{clean_model}_{true_class or 'all'}_{record or 'all'}.csv"
+    return StreamingResponse(
+        generator,
+        media_type="text/csv",
+        headers={"Content-Disposition": f"attachment; filename={filename}"},
     )

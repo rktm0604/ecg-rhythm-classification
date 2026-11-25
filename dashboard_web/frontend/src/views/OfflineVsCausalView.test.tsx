@@ -191,9 +191,9 @@ describe('OfflineVsCausalView Component Tests', () => {
       expect(screen.getByText('0.3460')).toBeInTheDocument();
     });
 
-    // Verify deltas
-    expect(screen.getByText('-0.76%')).toBeInTheDocument(); // RF F1 delta
-    expect(screen.getByText('+6.05%')).toBeInTheDocument(); // CNN F1 delta
+    // Verify deltas in signed metric units without arrows
+    expect(screen.getByText('Delta macro-F1 -0.0076')).toBeInTheDocument(); // RF F1 delta
+    expect(screen.getByText('Delta macro-F1 +0.0605')).toBeInTheDocument(); // CNN F1 delta
   });
 
   it('renders per-class comparative table with support and delta columns', async () => {

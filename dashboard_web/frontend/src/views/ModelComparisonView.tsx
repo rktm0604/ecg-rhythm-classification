@@ -26,6 +26,7 @@ export const ModelComparisonView: React.FC = () => {
   const [loadingDetail, setLoadingDetail] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
   const [hoveredCell, setHoveredCell] = useState<{ trueIdx: number; predIdx: number } | null>(null);
+  const [matrixMode, setMatrixMode] = useState<'counts' | 'normalized'>('counts');
 
   // Fetch comparison overview list
   const fetchOverview = async () => {
@@ -373,7 +374,25 @@ export const ModelComparisonView: React.FC = () => {
           {/* Interactive 5x5 Confusion Matrix */}
           <div className="detail-card">
             <div className="section-card-header">
-              <h3 className="card-heading">Confusion Matrix</h3>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)', flexWrap: 'wrap' }}>
+                <h3 className="card-heading">Confusion Matrix</h3>
+                <div className="matrix-mode-toggle" role="group" aria-label="Matrix display mode">
+                  <button
+                    type="button"
+                    className={`matrix-toggle-btn ${matrixMode === 'counts' ? 'active' : ''}`}
+                    onClick={() => setMatrixMode('counts')}
+                  >
+                    Raw Counts
+                  </button>
+                  <button
+                    type="button"
+                    className={`matrix-toggle-btn ${matrixMode === 'normalized' ? 'active' : ''}`}
+                    onClick={() => setMatrixMode('normalized')}
+                  >
+                    Row-Normalized Recall (%)
+                  </button>
+                </div>
+              </div>
               <span style={{ fontSize: 'var(--font-size-xs)', color: 'var(--color-text-muted)' }}>
                 Axes: True class (rows) vs Predicted class (cols)
               </span>
@@ -454,13 +473,27 @@ export const ModelComparisonView: React.FC = () => {
                                 onMouseLeave={() => setHoveredCell(null)}
                                 tabIndex={0}
                                 aria-label={`True ${trueCls}, Predicted ${predCls}: ${val} beats (${pct.toFixed(1)}%)`}
+                                title={`True: ${trueCls}, Predicted: ${predCls}\nCount: ${val.toLocaleString()} beats\nRow Recall: ${pct.toFixed(2)}%`}
                               >
-                                <span className="matrix-cell-val tabular-nums">
-                                  {val > 9999 ? `${(val / 1000).toFixed(1)}k` : val}
-                                </span>
-                                <span className="matrix-cell-pct tabular-nums">
-                                  {pct.toFixed(0)}%
-                                </span>
+                                {matrixMode === 'counts' ? (
+                                  <>
+                                    <span className="matrix-cell-val tabular-nums">
+                                      {val > 9999 ? `${(val / 1000).toFixed(1)}k` : val}
+                                    </span>
+                                    <span className="matrix-cell-pct tabular-nums">
+                                      {pct.toFixed(0)}%
+                                    </span>
+                                  </>
+                                ) : (
+                                  <>
+                                    <span className="matrix-cell-val tabular-nums">
+                                      {pct.toFixed(1)}%
+                                    </span>
+                                    <span className="matrix-cell-pct tabular-nums">
+                                      n={val > 9999 ? `${(val / 1000).toFixed(1)}k` : val}
+                                    </span>
+                                  </>
+                                )}
                               </div>
                             );
                           })}

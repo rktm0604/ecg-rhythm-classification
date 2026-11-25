@@ -193,6 +193,31 @@ describe('ModelComparisonView Component Tests', () => {
     expect(screen.getByText('40.1k')).toBeInTheDocument();
   });
 
+  it('toggles between raw counts and row-normalized recall in confusion matrix', async () => {
+    render(<ModelComparisonView />);
+
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: 'Raw Counts' })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Row-Normalized Recall (%)' })).toBeInTheDocument();
+    });
+
+    // Default mode is raw counts: shows 40.1k
+    expect(screen.getByText('40.1k')).toBeInTheDocument();
+
+    // Toggle to normalized mode
+    const normalizedBtn = screen.getByRole('button', { name: 'Row-Normalized Recall (%)' });
+    fireEvent.click(normalizedBtn);
+
+    // In normalized mode for RF N-N (40143 / 40300 = 99.6%):
+    expect(screen.getByText('99.6%')).toBeInTheDocument();
+    expect(screen.getByText('n=40.1k')).toBeInTheDocument();
+
+    // Toggle back to raw counts
+    const rawBtn = screen.getByRole('button', { name: 'Raw Counts' });
+    fireEvent.click(rawBtn);
+    expect(screen.getByText('40.1k')).toBeInTheDocument();
+  });
+
   it('updates inspection status text when hovering over confusion matrix cells', async () => {
     render(<ModelComparisonView />);
 

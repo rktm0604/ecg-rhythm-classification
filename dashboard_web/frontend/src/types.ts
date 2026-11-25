@@ -98,6 +98,11 @@ export interface PredictionRow {
 export interface PredictionsResponse {
   total_matching: number;
   total_test_beats: number;
+  matching_accuracy?: number;
+  matching_accuracy_pct?: number;
+  matching_correct_count?: number;
+  sort_by?: string;
+  sort_order?: string;
   model: string;
   limit: number;
   offset: number;

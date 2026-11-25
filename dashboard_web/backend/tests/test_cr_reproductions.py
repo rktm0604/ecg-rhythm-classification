@@ -20,14 +20,15 @@ REPO_ROOT = Path(__file__).resolve().parents[3]
 
 
 def test_reproduce_cr01_prediction_accuracy_display_limit():
-    """CR-01: Backend /api/phase2/predictions currently lacks server-side accuracy over all matching rows."""
+    """CR-01: Verify server-side accuracy computed over all matching rows (resolved)."""
     res = client.get("/api/phase2/predictions?model=Random+Forest&limit=10")
     assert res.status_code == 200
     data = res.json()
     assert "total_matching" in data
-    # OBSERVED: No 'matching_accuracy' field in backend response; frontend computes it only over returned 'rows'
-    # In Revision 2, backend must return accuracy computed over ALL matching rows, e.g. 94.44% for RF
-    assert "matching_accuracy" not in data or data.get("matching_accuracy") is None
+    # RESOLVED: Backend computes accuracy server-side across all matching rows
+    assert data["matching_accuracy_pct"] == 94.44
+    assert data["matching_correct_count"] == 43134
+    assert "matching_accuracy" in data and data["matching_accuracy"] is not None
 
 
 def test_reproduce_cr02_sample_beats_presets_duplicates():
