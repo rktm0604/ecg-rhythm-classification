@@ -5,11 +5,14 @@ import {
   AlertOctagon,
   AlertTriangle,
   CheckCircle,
+  ClipboardPaste,
   Clock,
   Cpu,
   HelpCircle,
+  Info,
   Play,
   ShieldAlert,
+  Trash2,
   Upload,
 } from 'lucide-react';
 import {
@@ -18,6 +21,7 @@ import {
   Line,
   XAxis,
   YAxis,
+  CartesianGrid,
   ReferenceLine,
   ReferenceArea,
   Tooltip,
@@ -59,16 +63,18 @@ export const CheckHeartbeatView: React.FC = () => {
   const [loading, setLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
 
-  // 1. Fetch sample beats on mount
+  // 1. Fetch sample beats on mount and whenever inference model changes (CR-02)
   useEffect(() => {
+    let isMounted = true;
     const fetchSamples = async () => {
+      setSamplesLoading(true);
       try {
-        const res = await fetch('/api/samples');
-        if (res.ok) {
+        const res = await fetch(`/api/samples?model=${encodeURIComponent(model)}`);
+        if (res.ok && isMounted) {
           const data: SamplesResponse = await res.json();
           setSamples(data.samples);
-          if (data.samples.length > 0) {
-            // Default to Normal beat (Record 213, Beat 595)
+          if (data.samples.length > 0 && !selectedSampleId) {
+            // Default to Normal beat
             const normalSample = data.samples.find((s) => s.true_class === 'N') || data.samples[0];
             loadSampleBeat(normalSample);
           }
@@ -76,12 +82,15 @@ export const CheckHeartbeatView: React.FC = () => {
       } catch (err) {
         console.error('Failed to load sample beats:', err);
       } finally {
-        setSamplesLoading(false);
+        if (isMounted) setSamplesLoading(false);
       }
     };
 
     fetchSamples();
-  }, []);
+    return () => {
+      isMounted = false;
+    };
+  }, [model]);
 
   // Load a sample beat into form
   const loadSampleBeat = (sample: SampleBeat) => {
@@ -256,6 +265,7 @@ export const CheckHeartbeatView: React.FC = () => {
                   type="button"
                   className={`sample-chip ${selectedSampleId === s.id ? 'active' : ''}`}
                   onClick={() => loadSampleBeat(s)}
+                  title={s.label}
                 >
                   <span
                     style={{
@@ -263,9 +273,10 @@ export const CheckHeartbeatView: React.FC = () => {
                       height: 8,
                       borderRadius: '50%',
                       backgroundColor: CLASS_COLORS[s.true_class] || '#888',
+                      flexShrink: 0,
                     }}
                   />
-                  {s.true_class} ({s.record})
+                  {s.label || `true ${s.true_class} - record ${s.record} - beat ${s.beat_number} - model predicted ${s.predicted_class}`}
                 </button>
               ))}
               {samplesLoading && <span style={{ fontSize: 'var(--font-size-xs)' }}>Loading samples...</span>}
@@ -315,33 +326,60 @@ export const CheckHeartbeatView: React.FC = () => {
             )}
           </div>
 
-          {/* Waveform Samples Input & Upload */}
+          {/* Waveform Samples Input & Upload (CR-21) */}
           <div className="ch-control-group">
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <div className="waveform-controls-header">
               <label htmlFor="waveform-input" className="ch-control-label">
-                Waveform Samples ({parsedWaveform.length} / 200)
+                Waveform Samples
               </label>
-              <label
-                htmlFor="csv-upload"
-                style={{
-                  cursor: 'pointer',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: 4,
-                  fontSize: '11px',
-                  color: 'var(--color-primary)',
-                  fontWeight: 600,
-                }}
-              >
-                <Upload size={12} /> Upload CSV
-                <input
-                  id="csv-upload"
-                  type="file"
-                  accept=".csv,.txt"
-                  style={{ display: 'none' }}
-                  onChange={handleFileUpload}
-                />
-              </label>
+              <div className="waveform-action-buttons">
+                <span className={`sample-count-badge ${parsedWaveform.length === 200 ? 'valid' : 'invalid'}`}>
+                  {parsedWaveform.length} / 200 samples
+                </span>
+                <button
+                  type="button"
+                  className="text-action-btn"
+                  onClick={async () => {
+                    try {
+                      const text = await navigator.clipboard.readText();
+                      if (text) {
+                        setWaveformText(text);
+                        setSelectedSampleId('');
+                      }
+                    } catch (err) {
+                      console.warn('Clipboard read failed:', err);
+                    }
+                  }}
+                  title="Paste waveform samples from clipboard"
+                >
+                  <ClipboardPaste size={12} /> Paste
+                </button>
+                <button
+                  type="button"
+                  className="text-action-btn"
+                  onClick={() => {
+                    setWaveformText('');
+                    setSelectedSampleId('');
+                  }}
+                  title="Clear waveform textarea"
+                >
+                  <Trash2 size={12} /> Clear
+                </button>
+                <label
+                  htmlFor="csv-upload"
+                  className="text-action-btn upload-btn"
+                  title="Upload CSV or text file"
+                >
+                  <Upload size={12} /> Upload CSV
+                  <input
+                    id="csv-upload"
+                    type="file"
+                    accept=".csv,.txt"
+                    style={{ display: 'none' }}
+                    onChange={handleFileUpload}
+                  />
+                </label>
+              </div>
             </div>
             <textarea
               id="waveform-input"
@@ -351,8 +389,14 @@ export const CheckHeartbeatView: React.FC = () => {
                 setWaveformText(e.target.value);
                 setSelectedSampleId('');
               }}
-              placeholder="Paste 200 numerical values separated by spaces or commas..."
+              placeholder="Paste 200 numerical values separated by spaces, commas, tabs, or newlines..."
             />
+            <div className="waveform-zscore-note">
+              <Info size={13} style={{ flexShrink: 0, marginTop: 1 }} />
+              <span>
+                Input values are standard z-scored (mean 0, std 1) by the serving transform; raw mV or arbitrary amplitude scales are automatically normalized.
+              </span>
+            </div>
           </div>
 
           {/* Action Button */}
@@ -414,11 +458,17 @@ export const CheckHeartbeatView: React.FC = () => {
             <div className="waveform-chart-container">
               <ResponsiveContainer width="100%" height="100%">
                 <LineChart data={chartData} margin={{ top: 12, right: 16, bottom: 8, left: -20 }}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="var(--color-border)" opacity={0.35} />
                   <XAxis
                     dataKey="sample"
+                    ticks={[0, 20, 40, 60, 80, 90, 100, 120, 140, 160, 180, 199]}
+                    tickFormatter={(val) => {
+                      const ms = Math.round(((val - rPeakIndex) / 360) * 1000);
+                      return `${val} (${ms >= 0 ? '+' : ''}${ms}ms)`;
+                    }}
                     stroke="var(--color-text-muted)"
-                    fontSize={10}
-                    tickLine={false}
+                    fontSize={9}
+                    tickLine={true}
                   />
                   <YAxis
                     stroke="var(--color-text-muted)"
@@ -427,11 +477,32 @@ export const CheckHeartbeatView: React.FC = () => {
                     domain={['auto', 'auto']}
                   />
                   <Tooltip
-                    contentStyle={{
-                      backgroundColor: 'var(--color-surface)',
-                      borderColor: 'var(--color-border)',
-                      borderRadius: 'var(--radius-sm)',
-                      fontSize: '11px',
+                    content={({ active, payload }) => {
+                      if (active && payload && payload.length) {
+                        const data = payload[0].payload;
+                        const ms = Math.round(((data.sample - rPeakIndex) / 360) * 1000);
+                        return (
+                          <div
+                            style={{
+                              backgroundColor: 'var(--color-surface)',
+                              border: '1px solid var(--color-border)',
+                              borderRadius: 'var(--radius-sm)',
+                              padding: '6px 10px',
+                              fontSize: '11px',
+                              boxShadow: 'var(--shadow-card)',
+                            }}
+                          >
+                            <div style={{ fontWeight: 600 }}>Sample {data.sample}</div>
+                            <div style={{ color: 'var(--color-text-muted)' }}>
+                              Time: {ms >= 0 ? `+${ms}` : ms} ms (re R-peak)
+                            </div>
+                            <div style={{ color: 'var(--color-primary)', fontWeight: 600 }}>
+                              Voltage: {data.voltage.toFixed(4)}
+                            </div>
+                          </div>
+                        );
+                      }
+                      return null;
                     }}
                   />
                   {/* Baseline reference */}

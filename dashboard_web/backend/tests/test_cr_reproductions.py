@@ -32,15 +32,29 @@ def test_reproduce_cr01_prediction_accuracy_display_limit():
 
 
 def test_reproduce_cr02_sample_beats_presets_duplicates():
-    """CR-02: Preset sample beats in sample_beats.json contain duplicate S class and no true V class."""
-    samples_file = REPO_ROOT / "dashboard_web" / "backend" / "sample_beats.json"
-    with open(samples_file, "r") as f:
-        samples = json.load(f)
+    """CR-02: Preset sample beats in sample_presets.json contain all five classes with no duplicate chip labels (resolved)."""
+    res = client.get("/api/samples?model=Random+Forest")
+    assert res.status_code == 200
+    data = res.json()
+    samples = data["samples"]
 
-    classes = [s["true_class"] for s in samples]
-    # OBSERVED: Classes list has ['N', 'S', 'S', 'F', 'Q'] -> 'V' is absent, 'S' appears twice!
-    assert classes.count("S") == 2
-    assert "V" not in classes
+    labels = [s["label"] for s in samples]
+    assert len(labels) == len(set(labels)), "Chip labels must have no duplicates"
+
+    true_classes = {s["true_class"] for s in samples}
+    for c in ["N", "S", "V", "F", "Q"]:
+        assert c in true_classes, f"Class {c} must be present in preset chips"
+
+    # Verify 1D-CNN presets as well
+    res_cnn = client.get("/api/samples?model=1D-CNN")
+    assert res_cnn.status_code == 200
+    data_cnn = res_cnn.json()
+    samples_cnn = data_cnn["samples"]
+    labels_cnn = [s["label"] for s in samples_cnn]
+    assert len(labels_cnn) == len(set(labels_cnn)), "1D-CNN chip labels must have no duplicates"
+    true_classes_cnn = {s["true_class"] for s in samples_cnn}
+    for c in ["N", "S", "V", "F", "Q"]:
+        assert c in true_classes_cnn, f"Class {c} must be present in 1D-CNN preset chips"
 
 
 def test_reproduce_cr06_risk_weights_config_discrepancy():
@@ -68,7 +82,7 @@ def test_reproduce_cr07_morphology_saturation():
     with open(samples_file, "r") as f:
         samples = json.load(f)
 
-    normal_sample = next(s for s in samples if s["id"] == "sample-normal-213")
+    normal_sample = next(s for s in samples if s["true_class"] == "N")
     waveform = normal_sample["waveform"]
 
     wave_analysis = analyze_waveform(
@@ -93,7 +107,7 @@ def test_reproduce_cr08_qrs_fwhm_underestimation():
     with open(samples_file, "r") as f:
         samples = json.load(f)
 
-    normal_sample = next(s for s in samples if s["id"] == "sample-normal-213")
+    normal_sample = next(s for s in samples if s["true_class"] == "N")
     wave_analysis = analyze_waveform(
         waveform=normal_sample["waveform"],
         rr_prev=normal_sample["rr_prev"],

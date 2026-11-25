@@ -88,7 +88,7 @@
   color: var(--color-text-muted);
 }
 
-/* Sample Beat Chips */
+/* Sample Beat Chips (CR-02) */
 .sample-chips-row {
   display: flex;
   flex-wrap: wrap;
@@ -98,16 +98,20 @@
 .sample-chip {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-1);
-  padding: 6px 12px;
+  gap: 6px;
+  padding: 5px 10px;
   border-radius: var(--radius-full);
   border: 1px solid var(--color-border);
   background-color: var(--color-surface-alt);
   color: var(--color-text);
-  font-size: var(--font-size-xs);
+  font-size: 11px;
   font-weight: 500;
   cursor: pointer;
   transition: all 0.15s ease;
+  white-space: nowrap;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .sample-chip:hover {
@@ -139,17 +143,26 @@
   border-color: var(--color-primary);
 }
 
-/* RR Intervals 3-Column Grid */
+/* RR Intervals Responsive Grid (CR-03: 3 cols >480px, 1 col <=480px, min-width: 0) */
 .rr-inputs-grid {
   display: grid;
-  grid-template-columns: 1fr 1fr 1fr;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: var(--space-2);
+  min-width: 0;
+  width: 100%;
+}
+
+@media (max-width: 480px) {
+  .rr-inputs-grid {
+    grid-template-columns: 1fr;
+  }
 }
 
 .rr-input-box {
   display: flex;
   flex-direction: column;
   gap: 4px;
+  min-width: 0;
 }
 
 .rr-input-box label {
@@ -166,12 +179,92 @@
   font-family: var(--font-mono);
   font-size: var(--font-size-sm);
   outline: none;
+  min-width: 0;
+  width: 100%;
+  box-sizing: border-box;
 }
 
 .rr-input-box input:disabled {
   opacity: 0.5;
   background-color: rgba(227, 213, 184, 0.3);
   cursor: not-allowed;
+}
+
+/* Waveform Controls & Input (CR-21) */
+.waveform-controls-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.waveform-action-buttons {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.sample-count-badge {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: var(--radius-full);
+  border: 1px solid var(--color-border);
+  background-color: var(--color-surface-alt);
+}
+
+.sample-count-badge.valid {
+  color: var(--color-primary);
+  border-color: rgba(31, 95, 91, 0.4);
+  background-color: rgba(31, 95, 91, 0.08);
+}
+
+.sample-count-badge.invalid {
+  color: var(--color-secondary);
+  border-color: rgba(194, 91, 61, 0.4);
+  background-color: rgba(194, 91, 61, 0.08);
+}
+
+.text-action-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background-color: var(--color-surface-alt);
+  color: var(--color-text);
+  font-size: 11px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  line-height: 1.2;
+}
+
+.text-action-btn:hover {
+  background-color: rgba(31, 95, 91, 0.08);
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+}
+
+.text-action-btn.upload-btn {
+  color: var(--color-primary);
+  font-weight: 600;
+}
+
+.waveform-zscore-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  font-size: 11px;
+  color: var(--color-text-muted);
+  line-height: 1.4;
+  padding: 6px 8px;
+  border-radius: var(--radius-sm);
+  background-color: rgba(227, 213, 184, 0.25);
+  border: 1px dashed var(--color-border);
 }
 
 /* Waveform Textarea */

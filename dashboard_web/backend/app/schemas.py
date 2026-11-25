@@ -98,6 +98,8 @@ class SampleBeat(BaseModel):
     beat_number: int
     true_class: str
     predicted_class: str
+    model: Optional[str] = None
+    category: Optional[str] = None
     rr_prev: float
     rr_next: float | None = None
     rr_local: float

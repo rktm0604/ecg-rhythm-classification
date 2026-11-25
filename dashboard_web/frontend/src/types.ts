@@ -172,6 +172,8 @@ export interface SampleBeat {
   beat_number: number;
   true_class: string;
   predicted_class: string;
+  model?: string;
+  category?: string;
   rr_prev: number;
   rr_next?: number;
   rr_local: number;

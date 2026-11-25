@@ -6,10 +6,10 @@ import { AnalyzeResponse, SamplesResponse } from '../types';
 const mockSamplesData: SamplesResponse = {
   samples: [
     {
-      id: 'sample-normal-213',
-      label: 'Sample Normal Beat (Record 213, Beat 595)',
-      record: '213',
-      beat_number: 595,
+      id: 'random-forest-true-N-correct-100-0',
+      label: 'true N - record 100 - beat 0 - model predicted N',
+      record: '100',
+      beat_number: 0,
       true_class: 'N',
       predicted_class: 'N',
       rr_prev: 288.0,
@@ -18,10 +18,10 @@ const mockSamplesData: SamplesResponse = {
       waveform: Array(200).fill(0.12),
     },
     {
-      id: 'sample-v-232',
-      label: 'Sample VEB Beat (Record 232, Beat 617)',
-      record: '232',
-      beat_number: 617,
+      id: 'random-forest-true-V-correct-100-1905',
+      label: 'true V - record 100 - beat 1905 - model predicted V',
+      record: '100',
+      beat_number: 1905,
       true_class: 'V',
       predicted_class: 'V',
       rr_prev: 210.0,
@@ -30,12 +30,12 @@ const mockSamplesData: SamplesResponse = {
       waveform: Array(200).fill(-0.25),
     },
     {
-      id: 'sample-f-213',
-      label: 'Sample Fusion Beat (Record 213, Beat 1402)',
-      record: '213',
-      beat_number: 1402,
+      id: 'random-forest-true-F-mispredicted-200-879',
+      label: 'true F - record 200 - beat 879 - model predicted N',
+      record: '200',
+      beat_number: 879,
       true_class: 'F',
-      predicted_class: 'F',
+      predicted_class: 'N',
       rr_prev: 260.0,
       rr_next: 285.0,
       rr_local: 280.0,
@@ -244,10 +244,10 @@ describe('CheckHeartbeatView Component Tests', () => {
     expect(screen.getByRole('button', { name: /analyze heartbeat/i })).toBeInTheDocument();
 
     await waitFor(() => {
-      // Check preset chips for N, V, F
-      expect(screen.getByRole('button', { name: /N \(213\)/i })).toBeInTheDocument();
-      expect(screen.getByRole('button', { name: /V \(232\)/i })).toBeInTheDocument();
-      expect(screen.getByRole('button', { name: /F \(213\)/i })).toBeInTheDocument();
+      // Check preset chips for N, V, F (CR-02)
+      expect(screen.getByRole('button', { name: /true N - record 100/i })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /true V - record 100/i })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /true F - record 200/i })).toBeInTheDocument();
     });
   });
 
@@ -272,11 +272,11 @@ describe('CheckHeartbeatView Component Tests', () => {
     render(<CheckHeartbeatView />);
 
     await waitFor(() => {
-      expect(screen.getByRole('button', { name: /V \(232\)/i })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /true V - record 100/i })).toBeInTheDocument();
     });
 
     // Click V sample chip
-    fireEvent.click(screen.getByRole('button', { name: /V \(232\)/i }));
+    fireEvent.click(screen.getByRole('button', { name: /true V - record 100/i }));
 
     // Click Analyze button
     const analyzeBtn = screen.getByRole('button', { name: /analyze heartbeat/i });
@@ -310,11 +310,11 @@ describe('CheckHeartbeatView Component Tests', () => {
     render(<CheckHeartbeatView />);
 
     await waitFor(() => {
-      expect(screen.getByRole('button', { name: /F \(213\)/i })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /true F - record 200/i })).toBeInTheDocument();
     });
 
     // Click F sample chip
-    fireEvent.click(screen.getByRole('button', { name: /F \(213\)/i }));
+    fireEvent.click(screen.getByRole('button', { name: /true F - record 200/i }));
 
     // Click Analyze button
     const analyzeBtn = screen.getByRole('button', { name: /analyze heartbeat/i });
@@ -327,6 +327,23 @@ describe('CheckHeartbeatView Component Tests', () => {
     expect(
       screen.getByText(/Class 'F' has low recall \(0\.0%\) on DS2 test set/i)
     ).toBeInTheDocument();
+  });
+
+  it('handles flexible waveform delimiters and clear button (CR-21)', async () => {
+    render(<CheckHeartbeatView />);
+
+    const textarea = screen.getByPlaceholderText(/paste 200 numerical values/i);
+    // Paste mixed delimiter string (spaces, commas, tabs, newlines) with 10 values
+    fireEvent.change(textarea, { target: { value: '0.1, 0.2\t0.3\n0.4  0.5,0.6 0.7\t0.8\n0.9, 1.0' } });
+
+    expect(screen.getByText('10 / 200 samples')).toBeInTheDocument();
+
+    // Click Clear button
+    const clearBtn = screen.getByRole('button', { name: /clear/i });
+    fireEvent.click(clearBtn);
+
+    expect(screen.getByText('0 / 200 samples')).toBeInTheDocument();
+    expect((textarea as HTMLTextAreaElement).value).toBe('');
   });
 
   it('disables rr_next input when switching to Phase 4 Causal timeline', async () => {

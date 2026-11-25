@@ -99,10 +99,18 @@ def test_api_samples():
     assert res.status_code == 200
     data = res.json()
     assert "samples" in data
-    assert len(data["samples"]) == 5
+    # Random Forest returns 8 deterministic presets (covering all 5 classes)
+    assert len(data["samples"]) == 8
 
     # Check normal beat fixture
     normal = next(s for s in data["samples"] if s["true_class"] == "N")
-    assert normal["record"] == "213"
-    assert normal["beat_number"] == 595
+    assert normal["record"] == "100"
+    assert normal["beat_number"] == 0
     assert len(normal["waveform"]) == 200
+    assert "model predicted" in normal["label"]
+
+    # Check 1D-CNN presets
+    res_cnn = client.get("/api/samples?model=1D-CNN")
+    assert res_cnn.status_code == 200
+    data_cnn = res_cnn.json()
+    assert len(data_cnn["samples"]) == 9

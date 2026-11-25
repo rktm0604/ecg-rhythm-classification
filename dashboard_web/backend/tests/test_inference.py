@@ -134,8 +134,8 @@ def test_rf_inference_on_sample_fixtures(service):
     assert SAMPLES_PATH.is_file()
     samples = json.loads(SAMPLES_PATH.read_text(encoding="utf-8"))
 
-    # 1. Normal Beat (Record 213, Beat 595) -> predicted N
-    normal = next(s for s in samples if s["id"] == "sample-normal-213")
+    # 1. Normal Beat -> predicted N
+    normal = next(s for s in samples if s["true_class"] == "N" and s["predicted_class"] == "N")
     res_normal = service.predict_beat(
         waveform=normal["waveform"],
         rr_prev=normal["rr_prev"],
@@ -147,8 +147,8 @@ def test_rf_inference_on_sample_fixtures(service):
     assert res_normal["probabilities"]["N"] > 0.90
     assert pytest.approx(sum(res_normal["probabilities"].values()), abs=1e-4) == 1.0
 
-    # 2. Fusion Beat (Record 213, Beat 1402) -> RF misses F and predicts N
-    fusion = next(s for s in samples if s["id"] == "sample-f-213")
+    # 2. Fusion Beat -> RF misses F and predicts N
+    fusion = next(s for s in samples if s["true_class"] == "F")
     res_f = service.predict_beat(
         waveform=fusion["waveform"],
         rr_prev=fusion["rr_prev"],
@@ -158,8 +158,8 @@ def test_rf_inference_on_sample_fixtures(service):
     )
     assert res_f["predicted_class"] == "N"
 
-    # 3. Q Beat (Record 105, Beat 2350) -> RF misses Q and predicts N
-    q_beat = next(s for s in samples if s["id"] == "sample-q-105")
+    # 3. Q Beat -> RF misses Q and predicts N
+    q_beat = next(s for s in samples if s["true_class"] == "Q")
     res_q = service.predict_beat(
         waveform=q_beat["waveform"],
         rr_prev=q_beat["rr_prev"],
