@@ -378,6 +378,7 @@ class EcgAnalyzeResponse(BaseModel):
     beats: list[EcgBeatItem]
     signal_samples: list[float]
     recommendation: Optional[RecommendationResponse] = None
+    stage_log: list[str] = Field(default_factory=list)
 
 
 

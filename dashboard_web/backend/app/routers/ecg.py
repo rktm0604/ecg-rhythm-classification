@@ -6,6 +6,7 @@ segmenting individual heartbeat windows, computing model predictions, morphology
 risk evaluations, and recording-wide rhythm summaries.
 """
 
+import json
 import math
 from typing import Literal, Optional
 from fastapi import APIRouter, File, Form, HTTPException, UploadFile
@@ -44,6 +45,7 @@ async def analyze_ecg_recording(
     channel: int = Form(0),
     invert_polarity: bool = Form(False),
     fs_override: Optional[int] = Form(None),
+    custom_peaks: Optional[str] = Form(None),
 ):
     """Stateless multi-beat analysis of an uploaded ECG recording in WAV format."""
     file_bytes = await file.read()
@@ -63,9 +65,24 @@ async def analyze_ecg_recording(
     )
     total_samples = len(signal_arr)
     duration_sec = decoded["original_duration_seconds"]
+    stage_log = [f"Decoded & resampled {filename} to 360 Hz ({total_samples} samples)"]
 
-    # 2. Pan-Tompkins R-Peak Detection
-    r_peaks = pan_tompkins_detector(signal_arr, fs=360.0)
+    # 2. Pan-Tompkins R-Peak Detection or Custom User Peaks
+    if custom_peaks is not None:
+        try:
+            parsed_peaks = json.loads(custom_peaks)
+            if not isinstance(parsed_peaks, list):
+                raise ValueError("custom_peaks must be a JSON array of sample indices.")
+            valid_peaks = sorted(
+                set(int(p) for p in parsed_peaks if 0 <= int(p) < total_samples)
+            )
+            r_peaks = np.asarray(valid_peaks, dtype=int)
+            stage_log.append(f"Using {len(r_peaks)} user-edited R-peaks")
+        except Exception as exc:
+            raise HTTPException(status_code=422, detail=f"Invalid custom_peaks: {exc}")
+    else:
+        r_peaks = pan_tompkins_detector(signal_arr, fs=360.0)
+        stage_log.append(f"Pan-Tompkins detected {len(r_peaks)} R-peaks")
 
     if len(r_peaks) < 2:
         raise HTTPException(
@@ -353,6 +370,13 @@ async def analyze_ecg_recording(
         model_name=model,
     )
 
+    stage_log.append(
+        f"Analysed {analysed_beats} of {total_detected_peaks} beats ({edge_skipped_count} edge beats skipped)"
+    )
+    stage_log.append(
+        f"Evaluated Recommendation Engine v2 (Tier {rec_data['tier_id']}, Step {rec_data['next_step']['index']})"
+    )
+
     return EcgAnalyzeResponse(
         filename=filename,
         duration_seconds=round(duration_sec, 3),
@@ -364,6 +388,7 @@ async def analyze_ecg_recording(
         beats=beats,
         signal_samples=[round(float(v), 4) for v in signal_arr],
         recommendation=RecommendationResponse(**rec_data),
+        stage_log=stage_log,
     )
 
 

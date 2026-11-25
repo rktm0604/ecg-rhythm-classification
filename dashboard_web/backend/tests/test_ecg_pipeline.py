@@ -256,3 +256,29 @@ def test_api_ecg_analyze_r3_pipeline_fields():
         assert "model_reliability" in beat
         assert "ds2_precision" in beat["model_reliability"]
 
+
+
+def test_api_ecg_analyze_custom_peaks_and_stage_log():
+    """R3-5: Verify custom_peaks re-runs analysis on edited R-peaks and returns stage_log."""
+    import json
+    sig, _, _ = pipeline._read_record("100")
+    wav_bytes = _generate_wav_bytes(sig[:3600], sample_rate=360)
+
+    # Provide 6 explicit R-peaks (validly spaced at 300-sample intervals)
+    custom = [300, 600, 900, 1200, 1500, 1800]
+    res = client.post(
+        "/api/ecg/analyze",
+        files={"file": ("custom.wav", wav_bytes, "audio/wav")},
+        data={
+            "model": "Random Forest",
+            "timeline_mode": "phase2_offline",
+            "custom_peaks": json.dumps(custom),
+        },
+    )
+    assert res.status_code == 200
+    data = res.json()
+    assert data["rhythm_summary"]["total_detected_peaks"] == 6
+    assert data["rhythm_summary"]["analysed_beats"] == 4
+    assert data["rhythm_summary"]["edge_skipped_count"] == 2
+    assert len(data["stage_log"]) >= 4
+    assert any("user-edited R-peaks" in s for s in data["stage_log"])

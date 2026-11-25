@@ -425,6 +425,7 @@ export interface EcgAnalyzeResponse {
   beats: EcgBeatItem[];
   signal_samples: number[];
   recommendation?: RecommendationResponse | null;
+  stage_log?: string[];
 }
 
 export interface DemoWavInfo {

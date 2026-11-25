@@ -287,13 +287,14 @@ describe('UploadEcgView Component Tests', () => {
     // 4. Click Review R-peaks -> Step 3
     const rPeakBtns = screen.getAllByRole('button', { name: /Review R-peaks/i });
     fireEvent.click(rPeakBtns[rPeakBtns.length - 1]);
-    expect(screen.getByText(/Step 3: Pan-Tompkins R-Peak Review & Manual Editor/i)).toBeInTheDocument();
-    expect(screen.getByText(/Reset to Auto-Detected/i)).toBeInTheDocument();
+    expect(screen.getByText(/Step 3: Review R-peaks/i)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Add Peak \(A\)/i })).toBeInTheDocument();
 
-    // 5. Click Next: Beat Tape & Rhythm -> Step 4
-    const nextBeatTapeBtn = screen.getByRole('button', { name: /Next: Beat Tape & Rhythm/i });
+    // 5. Click Analyse beats -> Step 4
+    const nextBeatTapeBtn = screen.getByRole('button', { name: /Analyse beats/i });
     fireEvent.click(nextBeatTapeBtn);
-    expect(screen.getByText(/Step 4: Rhythm Summary & Beat Classification Tape/i)).toBeInTheDocument();
+    expect(screen.getByText(/Step 4: Results/i)).toBeInTheDocument();
+    expect(screen.getByText(/Based on 2 peaks \(0 edited\)/i)).toBeInTheDocument();
     expect(screen.getByText(/73\.2 BPM/i)).toBeInTheDocument();
 
     // 6. Click Next: Review Guidance -> Step 5

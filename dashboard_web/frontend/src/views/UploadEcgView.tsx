@@ -21,6 +21,7 @@ import {
 } from '../types';
 import { fmt } from '../utils/formatters';
 import { parseWavHeader, WavHeaderMetadata } from '../utils/wavParser';
+import { countPeakEdits } from '../state/ecgSession';
 import {
   Stepper,
   DropZone,
@@ -69,9 +70,15 @@ export const UploadEcgView: React.FC<UploadEcgViewProps> = ({ onOpenBeatInCheckH
   const [decodeData, setDecodeData] = useState<WavDecodeResponse | null>(null);
   const [analyzeData, setAnalyzeData] = useState<EcgAnalyzeResponse | null>(null);
 
-  // R-Peak Review (Step 3) editable peaks
+  // R-Peak Review (Step 3) editable peaks & history
   const [detectedPeaks, setDetectedPeaks] = useState<number[]>([]);
   const [originalPeaks, setOriginalPeaks] = useState<number[]>([]);
+  const [pastPeaks, setPastPeaks] = useState<number[][]>([]);
+  const [futurePeaks, setFuturePeaks] = useState<number[][]>([]);
+  const [selectedPeakSample, setSelectedPeakSample] = useState<number | null>(null);
+  const [resultsStale, setResultsStale] = useState<boolean>(false);
+  const [stageLog, setStageLog] = useState<string[]>([]);
+  const [reloadNotice, setReloadNotice] = useState<string | null>(null);
 
   // Beat Tape selection (Step 4)
   const [selectedBeatIdx, setSelectedBeatIdx] = useState<number>(0);
@@ -274,6 +281,11 @@ export const UploadEcgView: React.FC<UploadEcgViewProps> = ({ onOpenBeatInCheckH
       const peaks = analyzeJson.beats.map((b: EcgBeatItem) => b.r_peak_sample);
       setDetectedPeaks(peaks);
       setOriginalPeaks(peaks);
+      setPastPeaks([]);
+      setFuturePeaks([]);
+      setSelectedPeakSample(peaks.length > 0 ? peaks[0] : null);
+      setResultsStale(false);
+      setStageLog(analyzeJson.stage_log || []);
       setRecommendation(analyzeJson.recommendation || null);
       setUrgentSymptoms([]);
       setNonurgentSymptoms([]);
@@ -288,13 +300,118 @@ export const UploadEcgView: React.FC<UploadEcgViewProps> = ({ onOpenBeatInCheckH
     }
   };
 
-  // Step 3 Peak Editor Handlers
+  // Check URL hash on mount for reload notice
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      const hash = window.location.hash;
+      if (/^#upload\/step-[2-5]$/.test(hash) && !selectedFile) {
+        setReloadNotice('Your file is not stored, so please add it again.');
+        window.location.hash = '#upload/step-1';
+      }
+    }
+  }, []);
+
+  // Sync document.title and URL hash on step change
+  useEffect(() => {
+    const titles: Record<number, string> = {
+      1: 'Add file',
+      2: 'Check signal',
+      3: 'Review R-peaks',
+      4: 'Results',
+      5: 'Next steps',
+    };
+    if (typeof document !== 'undefined') {
+      document.title = `Step ${currentStep}: ${titles[currentStep] || 'Upload ECG'} — ECG Rhythm Classification`;
+    }
+    if (typeof window !== 'undefined') {
+      window.location.hash = `#upload/step-${currentStep}`;
+    }
+  }, [currentStep]);
+
+  // Step 3 Peak Editor Handlers with Undo/Redo & Stale tracking
+  const handleAddPeak = (sample: number) => {
+    if (detectedPeaks.includes(sample)) return;
+    setPastPeaks((prev) => [...prev, detectedPeaks]);
+    setFuturePeaks([]);
+    const next = [...detectedPeaks, sample].sort((a, b) => a - b);
+    setDetectedPeaks(next);
+    setSelectedPeakSample(sample);
+    if (analyzeData) setResultsStale(true);
+  };
+
   const handleRemovePeak = (peakSample: number) => {
-    setDetectedPeaks((prev) => prev.filter((p) => p !== peakSample));
+    if (!detectedPeaks.includes(peakSample)) return;
+    setPastPeaks((prev) => [...prev, detectedPeaks]);
+    setFuturePeaks([]);
+    const next = detectedPeaks.filter((p) => p !== peakSample);
+    setDetectedPeaks(next);
+    setSelectedPeakSample(next.length > 0 ? next[0] : null);
+    if (analyzeData) setResultsStale(true);
+  };
+
+  const handleUndoPeak = () => {
+    if (pastPeaks.length === 0) return;
+    const prevPeaks = pastPeaks[pastPeaks.length - 1];
+    setPastPeaks((prev) => prev.slice(0, -1));
+    setFuturePeaks((prev) => [detectedPeaks, ...prev]);
+    setDetectedPeaks(prevPeaks);
+    if (analyzeData) setResultsStale(true);
+  };
+
+  const handleRedoPeak = () => {
+    if (futurePeaks.length === 0) return;
+    const nextPeaks = futurePeaks[0];
+    setPastPeaks((prev) => [...prev, detectedPeaks]);
+    setFuturePeaks((prev) => prev.slice(1));
+    setDetectedPeaks(nextPeaks);
+    if (analyzeData) setResultsStale(true);
   };
 
   const handleResetPeaks = () => {
+    setPastPeaks((prev) => [...prev, detectedPeaks]);
+    setFuturePeaks([]);
     setDetectedPeaks([...originalPeaks]);
+    setResultsStale(false);
+  };
+
+  const handleReanalyzeWithPeaks = async (targetStep: number = 4) => {
+    if (!selectedFile) return;
+    setIsLoading(true);
+    setErrorMsg(null);
+
+    const formData = new FormData();
+    formData.append('file', selectedFile);
+    formData.append('model', model);
+    formData.append('timeline_mode', timelineMode);
+    formData.append('channel', String(selectedChannel));
+    formData.append('invert_polarity', String(invertPolarity));
+    if (fsOverride !== null && fsOverride > 0) {
+      formData.append('fs_override', String(fsOverride));
+    }
+    formData.append('custom_peaks', JSON.stringify(detectedPeaks));
+
+    try {
+      const analyzeRes = await fetch('/api/ecg/analyze', {
+        method: 'POST',
+        body: formData,
+      });
+      const analyzeJson = await analyzeRes.json();
+      if (!analyzeRes.ok) {
+        const detail = analyzeJson.error?.message || analyzeJson.detail || 'ECG rhythm analysis failed';
+        throw new Error(detail);
+      }
+      setAnalyzeData(analyzeJson);
+      setStageLog(analyzeJson.stage_log || []);
+      setRecommendation(analyzeJson.recommendation || null);
+      setResultsStale(false);
+      setSelectedBeatIdx(0);
+      setCurrentStep(targetStep);
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : 'Failed to re-analyse beats.';
+      setErrorMsg(message);
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   // Step 5: Symptom Toggles
@@ -399,6 +516,33 @@ export const UploadEcgView: React.FC<UploadEcgViewProps> = ({ onOpenBeatInCheckH
           }
         }}
       />
+
+      {/* Reload Notice */}
+      {reloadNotice && (
+        <InlineAlert severity="info" title="Session Reset">
+          {reloadNotice}
+        </InlineAlert>
+      )}
+
+      {/* Stale Results Banner */}
+      {resultsStale && currentStep >= 3 && (
+        <InlineAlert
+          severity="warning"
+          title="Peaks changed. Re-run the analysis"
+          action={
+            <button
+              type="button"
+              className="btn-secondary"
+              onClick={() => handleReanalyzeWithPeaks(currentStep)}
+              disabled={isLoading}
+            >
+              Re-run analysis
+            </button>
+          }
+        >
+          You edited the R-peak markers. Re-run the analysis to update beat classifications and guidance.
+        </InlineAlert>
+      )}
 
       {/* Error Banner */}
       {errorMsg && (
@@ -749,104 +893,158 @@ export const UploadEcgView: React.FC<UploadEcgViewProps> = ({ onOpenBeatInCheckH
             </section>
           )}
 
-      {/* STEP 3: R-PEAK REVIEW & EDITOR */}
-      {currentStep === 3 && analyzeData && (
-        <section className="upload-card" aria-labelledby="step3-title">
-          <h3 id="step3-title" style={{ fontFamily: 'var(--font-serif)', fontSize: '18px' }}>
-            Step 3: Pan-Tompkins R-Peak Review & Manual Editor
-          </h3>
-          <p style={{ color: 'var(--color-text-muted)', fontSize: '13px' }}>
-            The Pan-Tompkins algorithm detected {detectedPeaks.length} R-peaks across the recording.
-            Click on any red circular peak marker to remove a false positive, or click Reset to restore.
-          </p>
+      {/* STEP 3: REVIEW R-PEAKS */}
+      {currentStep === 3 && analyzeData && (() => {
+        const editsMade = countPeakEdits(originalPeaks, detectedPeaks);
+        const rrList = detectedPeaks.slice(1).map((p, idx) => p - detectedPeaks[idx]);
+        const sortedRR = [...rrList].sort((a, b) => a - b);
+        const medianRR = sortedRR.length > 0 ? sortedRR[Math.floor(sortedRR.length / 2)] : 0;
+        const meanHrVal =
+          rrList.length > 0
+            ? (60 * 360) / (rrList.reduce((acc, v) => acc + v, 0) / rrList.length)
+            : null;
 
-          <div className="editor-toolbar">
-            <span>
-              <strong>Detected Peaks:</strong> {detectedPeaks.length} peaks
-            </span>
-            <span>
-              <strong>Estimated Heart Rate:</strong>{' '}
-              {detectedPeaks.length > 1
-                ? (
-                    (60 * 360) /
-                    ((detectedPeaks[detectedPeaks.length - 1] - detectedPeaks[0]) /
-                      (detectedPeaks.length - 1))
-                  ).toFixed(1)
-                : '--'}{' '}
-              BPM
-            </span>
-            <button type="button" className="btn-secondary" onClick={handleResetPeaks}>
-              <RotateCcw size={14} /> Reset to Auto-Detected
-            </button>
-          </div>
+        const suspiciousChips: Array<{
+          sample: number;
+          type: 'extra' | 'missed';
+          label: string;
+          timeSec: number;
+        }> = [];
+        if (medianRR > 0) {
+          rrList.forEach((rr, idx) => {
+            if (rr < 0.5 * medianRR) {
+              const targetSample = detectedPeaks[idx + 1];
+              suspiciousChips.push({
+                sample: targetSample,
+                type: 'extra',
+                label: `Possible extra peak at ${(targetSample / 360).toFixed(2)}s (short RR ${Math.round((rr / 360) * 1000)} ms)`,
+                timeSec: targetSample / 360,
+              });
+            } else if (rr > 1.8 * medianRR) {
+              const targetSample = detectedPeaks[idx];
+              suspiciousChips.push({
+                sample: targetSample,
+                type: 'missed',
+                label: `Possible missed peak after ${(targetSample / 360).toFixed(2)}s (long RR ${Math.round((rr / 360) * 1000)} ms)`,
+                timeSec: targetSample / 360,
+              });
+            }
+          });
+        }
 
-          {/* Interactive R-Peak Review Canvas */}
-          <div className="waveform-canvas-box">
-            <svg
-              className="waveform-svg"
-              viewBox={`0 0 ${analyzeData.signal_samples.length} 100`}
-              preserveAspectRatio="none"
-            >
-              <line
-                x1="0"
-                y1="50"
-                x2={analyzeData.signal_samples.length}
-                y2="50"
-                stroke="#e0dacf"
-                strokeDasharray="4 4"
-              />
-              <polyline
-                fill="none"
-                stroke="#2b2118"
-                strokeWidth="1.2"
-                points={analyzeData.signal_samples
-                  .map((val, idx) => `${idx},${50 - val * 22}`)
-                  .join(' ')}
-              />
-              {/* Highlight R-Peaks */}
-              {detectedPeaks.map((peakSample, pIdx) => {
-                const sampleVal = analyzeData.signal_samples[peakSample] || 0;
-                const cy = 50 - sampleVal * 22;
-                return (
-                  <g
-                    key={`peak-${peakSample}`}
-                    onClick={() => handleRemovePeak(peakSample)}
-                    style={{ cursor: 'pointer' }}
-                  >
-                    <circle cx={peakSample} cy={cy} r="5" fill="#c5221f" stroke="#ffffff" strokeWidth="1" />
-                    <text
-                      x={peakSample}
-                      y={cy - 8}
-                      fontSize="9"
-                      fill="#c5221f"
-                      textAnchor="middle"
-                      fontWeight="bold"
+        return (
+          <section className="upload-card" aria-labelledby="step3-title">
+            <h3 id="step3-title" style={{ fontFamily: 'var(--font-heading)', fontSize: '20px', margin: 0 }}>
+              Step 3: Review R-peaks
+            </h3>
+            <p style={{ color: 'var(--color-text-muted)', fontSize: 'var(--font-size-sm)', margin: 0 }}>
+              Inspect detected R-peaks. Use <strong>Add Peak (A)</strong> to click on any missed beat (snaps within ±40 ms),
+              click a marker + <strong>Remove (Delete)</strong> to drop false detections, or use Undo/Redo.
+            </p>
+
+            {/* Stat Strip */}
+            <div className="editor-toolbar">
+              <span>
+                <strong>Peaks:</strong> {detectedPeaks.length}
+              </span>
+              <span>
+                <strong>Mean Heart Rate:</strong>{' '}
+                {meanHrVal !== null ? `${fmt.metric(meanHrVal, 1)} BPM` : '--'}
+              </span>
+              <span>
+                <strong>Edits Made:</strong> {editsMade}
+              </span>
+            </div>
+
+            {/* Suspicious-Interval Chips */}
+            {suspiciousChips.length > 0 && (
+              <div>
+                <span className="section-micro-label">Suspicious RR Intervals (Click to Jump)</span>
+                <div className="demo-chips-container">
+                  {suspiciousChips.map((chip, cIdx) => (
+                    <button
+                      key={`susp-${cIdx}`}
+                      type="button"
+                      className="demo-chip"
+                      onClick={() => setSelectedPeakSample(chip.sample)}
                     >
-                      {pIdx + 1}
-                    </text>
-                  </g>
-                );
-              })}
-            </svg>
-          </div>
+                      ⚠ {chip.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
 
-          <div className="step-actions">
-            <button type="button" className="btn-secondary" onClick={() => setCurrentStep(2)}>
-              <ChevronLeft size={16} /> Back to Quality
-            </button>
-            <button type="button" className="btn-primary" onClick={() => setCurrentStep(4)}>
-              Next: Beat Tape & Rhythm <ChevronRight size={16} />
-            </button>
-          </div>
-        </section>
-      )}
+            {/* Shared Interactive EcgViewer in Edit Mode */}
+            <EcgViewer
+              signal={analyzeData.signal_samples}
+              sampleRate={360}
+              mode="edit"
+              peaks={detectedPeaks.map((s, idx) => ({
+                sample: s,
+                label: String(idx + 1),
+              }))}
+              selectedPeakSample={selectedPeakSample}
+              onSelectPeak={setSelectedPeakSample}
+              onAddPeak={handleAddPeak}
+              onRemovePeak={handleRemovePeak}
+              onUndo={handleUndoPeak}
+              onRedo={handleRedoPeak}
+              onResetPeaks={handleResetPeaks}
+              canUndo={pastPeaks.length > 0}
+              canRedo={futurePeaks.length > 0}
+              height={260}
+            />
 
-      {/* STEP 4: BEAT TAPE & RHYTHM RISK */}
+            {/* Stage Log Progress Panel */}
+            {stageLog.length > 0 && (
+              <Accordion title={`Analysis Stage Log (${stageLog.length} steps)`}>
+                <ol style={{ margin: 0, paddingLeft: '20px', fontSize: 'var(--font-size-xs)', color: 'var(--color-text-muted)' }}>
+                  {stageLog.map((entry, idx) => (
+                    <li key={`stage-${idx}`}>{entry}</li>
+                  ))}
+                </ol>
+              </Accordion>
+            )}
+
+            <StepFooter
+              onBack={() => setCurrentStep(2)}
+              backLabel="Back: Check signal"
+              onNext={() => {
+                if (resultsStale || editsMade > 0) {
+                  handleReanalyzeWithPeaks(4);
+                } else {
+                  setCurrentStep(4);
+                }
+              }}
+              nextLabel={
+                isLoading
+                  ? 'Analysing beats...'
+                  : resultsStale || editsMade > 0
+                  ? 'Analyse beats (re-run)'
+                  : 'Analyse beats'
+              }
+              nextDisabled={detectedPeaks.length < 2 || isLoading}
+              disabledReason={
+                detectedPeaks.length < 2 ? 'At least 2 peaks are required' : undefined
+              }
+              isLoading={isLoading}
+            />
+          </section>
+        );
+      })()}
+
+      {/* STEP 4: RESULTS */}
       {currentStep === 4 && analyzeData && (
         <section className="upload-card" aria-labelledby="step4-title">
-          <h3 id="step4-title" style={{ fontFamily: 'var(--font-serif)', fontSize: '18px' }}>
-            Step 4: Rhythm Summary & Beat Classification Tape
-          </h3>
+          <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'baseline', gap: '8px' }}>
+            <h3 id="step4-title" style={{ fontFamily: 'var(--font-heading)', fontSize: '20px', margin: 0 }}>
+              Step 4: Results
+            </h3>
+            <span style={{ fontSize: 'var(--font-size-xs)', color: 'var(--color-text-muted)', fontWeight: 600 }}>
+              Based on {detectedPeaks.length} peaks ({countPeakEdits(originalPeaks, detectedPeaks)} edited)
+            </span>
+          </div>
 
           {/* Rhythm Metrics Cards */}
           <div className="metrics-grid">
