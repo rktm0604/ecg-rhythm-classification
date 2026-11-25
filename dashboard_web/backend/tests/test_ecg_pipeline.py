@@ -181,3 +181,78 @@ def test_api_ecg_analyze_noise_rejection():
     )
     assert response.status_code == 422
     assert response.json()["error"]["code"] == "SIGNAL_NOT_ECG"
+
+
+def test_api_ecg_analyze_r3_pipeline_fields():
+    """Verify R3-1 pipeline fields: edge skipping, 90th percentile recording level,
+    reference QRS comparison, certainty, Wilson confidence intervals, and beat detail fields."""
+    sig, _, _ = pipeline._read_record("100")
+    # 10s slice: detected peaks include edge beats at beginning and end
+    wav_bytes = _generate_wav_bytes(sig[:3600], sample_rate=360)
+
+    response = client.post(
+        "/api/ecg/analyze",
+        files={"file": ("record100_10s.wav", wav_bytes, "audio/wav")},
+        data={"model": "Random Forest", "timeline_mode": "phase2_offline"},
+    )
+    assert response.status_code == 200, response.text
+    data = response.json()
+    rhythm = data["rhythm_summary"]
+
+    # W-01: Edge skipping
+    assert "total_detected_peaks" in rhythm
+    assert "analysed_beats" in rhythm
+    assert "edge_skipped_count" in rhythm
+    assert "edge_skipped_reason" in rhythm
+    assert rhythm["total_detected_peaks"] == rhythm["analysed_beats"] + rhythm["edge_skipped_count"]
+    assert "edge beats skipped: not enough signal before or after" in rhythm["edge_skipped_reason"]
+
+    # W-04: Recording level vs highest beat
+    assert "recording_level" in rhythm
+    assert "recording_level_score" in rhythm
+    assert "highest_beat_level" in rhythm
+    assert "highest_beat_score" in rhythm
+    assert rhythm["recording_level"] in ["LOW", "MODERATE", "HIGH"]
+    assert rhythm["highest_beat_level"] in ["LOW", "MODERATE", "HIGH"]
+
+    # W-06: Wilson intervals
+    assert "burden_intervals" in rhythm
+    for cls in ["N", "S", "V", "F", "Q"]:
+        assert cls in rhythm["burden_intervals"]
+        lo, hi = rhythm["burden_intervals"][cls]
+        assert 0.0 <= lo <= hi <= 1.0
+
+    # Beat items checks (W-02, W-03, W-05, W-07)
+    beats = data["beats"]
+    assert len(beats) == rhythm["analysed_beats"]
+    for beat in beats:
+        # W-01: No copied RR
+        assert beat["rr_prev"] > 0
+        assert beat["rr_next"] is not None
+
+        # W-02: FWHM available in Phase 2
+        assert beat.get("fwhm_ms") is not None
+        assert beat["fwhm_ms"] > 0
+
+        # W-03: QRS reference comparison
+        assert beat.get("qrs_reference_median") == 30.56
+        assert beat.get("qrs_reference_iqr") == 50.0
+        assert beat.get("qrs_robust_z") is not None
+
+        # W-05: Certainty index (never a percentage)
+        assert 0.0 <= beat["certainty"] <= 1.0
+        assert beat["certainty_label"] in ["High", "Moderate", "Low"]
+        assert 0.0 <= beat["predicted_class_probability"] <= 1.0
+
+        # W-07: Detailed beat attributes
+        assert len(beat["waveform"]) == 200
+        assert beat["r_peak_offset"] == 90
+        assert "risk_components" in beat
+        assert "model_severity_A" in beat["risk_components"]
+        assert "signal_quality_details" in beat
+        assert "quality_score" in beat["signal_quality_details"]
+        assert "rhythm_metrics" in beat
+        assert "prematurity_index" in beat["rhythm_metrics"]
+        assert "model_reliability" in beat
+        assert "ds2_precision" in beat["model_reliability"]
+

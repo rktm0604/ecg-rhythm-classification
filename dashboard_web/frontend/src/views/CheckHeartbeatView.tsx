@@ -44,14 +44,29 @@ const CLASS_COLORS: Record<string, string> = {
   Q: 'var(--color-class-q)',
 };
 
-export const CheckHeartbeatView: React.FC = () => {
+export interface CheckHeartbeatViewProps {
+  initialBeat?: {
+    waveform: number[];
+    rr_prev: number;
+    rr_next?: number | null;
+    rr_local?: number | null;
+    model_name?: string;
+    timeline_mode?: string;
+  } | null;
+}
+
+export const CheckHeartbeatView: React.FC<CheckHeartbeatViewProps> = ({ initialBeat }) => {
   // Input configuration states
-  const [model, setModel] = useState<string>('Random Forest');
-  const [experiment, setExperiment] = useState<'phase2_offline' | 'phase4_causal'>('phase2_offline');
-  const [rrPrev, setRrPrev] = useState<number>(280);
-  const [rrNext, setRrNext] = useState<number>(280);
-  const [rrLocal, setRrLocal] = useState<number>(280);
-  const [waveformText, setWaveformText] = useState<string>('');
+  const [model, setModel] = useState<string>(initialBeat?.model_name || 'Random Forest');
+  const [experiment, setExperiment] = useState<'phase2_offline' | 'phase4_causal'>(
+    (initialBeat?.timeline_mode as any) || 'phase2_offline'
+  );
+  const [rrPrev, setRrPrev] = useState<number>(initialBeat?.rr_prev || 280);
+  const [rrNext, setRrNext] = useState<number>(initialBeat?.rr_next || 280);
+  const [rrLocal, setRrLocal] = useState<number>(initialBeat?.rr_local || 280);
+  const [waveformText, setWaveformText] = useState<string>(
+    initialBeat?.waveform ? initialBeat.waveform.join(', ') : ''
+  );
   const [selectedSampleId, setSelectedSampleId] = useState<string>('');
 
   // Sample beats state
@@ -211,7 +226,7 @@ export const CheckHeartbeatView: React.FC = () => {
         </div>
         <p className="ch-subtitle">
           Input individual ECG waveforms and RR intervals to evaluate five-class AAMI rhythm predictions,
-          mathematical waveform features, signal quality, and clinical multi-component risk scoring.
+          mathematical waveform features, signal quality, and multi-component risk scoring.
         </p>
       </div>
 
@@ -603,7 +618,7 @@ export const CheckHeartbeatView: React.FC = () => {
                     </div>
 
                     <p className="risk-interpretation-note">
-                      <strong>Clinical Context:</strong> {analysis.risk.interpretation_note}
+                      <strong>Context Note:</strong> {analysis.risk.interpretation_note}
                     </p>
                   </div>
                 </div>

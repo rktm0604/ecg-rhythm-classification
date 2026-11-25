@@ -20,7 +20,7 @@ export const MethodLimitationsView: React.FC = () => {
         </div>
         <p className="ml-subtitle">
           Comprehensive reference on the ANSI/AAMI EC57:1998 class mapping, de Chazal et al. record partition protocol,
-          causal signal windowing, mathematical multi-component risk scoring, and clinical safety constraints.
+          causal signal windowing, mathematical multi-component risk scoring, and safety constraints.
         </p>
       </div>
 
@@ -34,8 +34,8 @@ export const MethodLimitationsView: React.FC = () => {
         </div>
         <p className="ml-card-text">
           The MIT-BIH Arrhythmia Database annotates individual heartbeats with over 15 distinct morphological rhythm
-          symbols. To enable objective machine learning benchmarking and clinical comparability, ANSI/AAMI EC57:1998
-          recommends consolidating these annotations into five standard diagnostic classes:
+          symbols. To enable objective machine learning benchmarking and cross-study comparability, ANSI/AAMI EC57:1998
+          recommends consolidating these annotations into five standard classes:
         </p>
 
         <div className="ml-table-responsive">
@@ -43,9 +43,9 @@ export const MethodLimitationsView: React.FC = () => {
             <thead>
               <tr>
                 <th>AAMI Class</th>
-                <th>Diagnostic Description</th>
+                <th>Description</th>
                 <th>MIT-BIH Beat Annotations</th>
-                <th>Clinical Hemodynamics</th>
+                <th>Hemodynamic Context</th>
                 <th>DS2 Test Support</th>
               </tr>
             </thead>
@@ -146,9 +146,9 @@ export const MethodLimitationsView: React.FC = () => {
         </div>
         <p className="ml-card-text">
           Many early ECG classification studies applied random beat-level cross-validation, where beats from the same
-          patient appeared in both training and test sets. This introduces severe <strong>intra-patient data leakage</strong>:
-          models simply memorize patient-specific morphological signatures, achieving artificial accuracies &gt;99% that
-          collapse when evaluated on unseen patients.
+          subject appeared in both training and test sets. This introduces severe <strong>intra-subject data leakage</strong>:
+          models simply memorize subject-specific morphological signatures, achieving artificial accuracies &gt;99% that
+          collapse when evaluated on unseen subjects.
         </p>
         <p className="ml-card-text">
           To ensure strict generalization rigor, this project employs a{' '}
@@ -162,7 +162,7 @@ export const MethodLimitationsView: React.FC = () => {
               <tr>
                 <th>Dataset Split</th>
                 <th>Record Count</th>
-                <th>Patient Records Included</th>
+                <th>Records Included</th>
                 <th>Total Evaluated Beats</th>
                 <th>Role in Evaluation Pipeline</th>
               </tr>
@@ -205,7 +205,7 @@ export const MethodLimitationsView: React.FC = () => {
                 <td className="tabular-nums" style={{ fontFamily: 'var(--font-mono)' }}>
                   45,673 beats
                 </td>
-                <td>Completely held-out patient evaluation for unbiased generalization reporting</td>
+                <td>Completely held-out evaluation for unbiased generalization reporting</td>
               </tr>
             </tbody>
           </table>
@@ -221,7 +221,7 @@ export const MethodLimitationsView: React.FC = () => {
           </h3>
         </div>
         <p className="ml-card-text">
-          A critical architectural focus of this project is the clinical distinction between offline retrospective
+          A critical architectural focus of this project is the operational distinction between offline retrospective
           analysis and real-time causal deployment:
         </p>
 
@@ -237,7 +237,7 @@ export const MethodLimitationsView: React.FC = () => {
               <strong>Future Context:</strong> Includes 109 samples (302.8 ms at 360 Hz) after the R-peak and
               the subsequent interval rr_next.
               <br />
-              <strong>Application:</strong> Retrospective Holter scanning, non-urgent batch record auditing.
+              <strong>Application:</strong> Retrospective record scanning, non-urgent batch record auditing.
             </p>
           </div>
 
@@ -282,7 +282,7 @@ export const MethodLimitationsView: React.FC = () => {
           </h3>
         </div>
         <p className="ml-card-text">
-          Raw machine learning probabilities are insufficient for clinical decision support. This application computes a
+          Raw machine learning probabilities are insufficient for decision support. This application computes a
           composite risk score R in [0, 100] integrating model predictions, timing irregularity, and morphology:
         </p>
 
@@ -357,7 +357,7 @@ export const MethodLimitationsView: React.FC = () => {
               {"MODERATE Risk (25 ≤ R < 60) · Provisional"}
             </div>
             <p className="comp-box-desc">
-              Isolated supraventricular ectopy, mild prematurity, or borderline morphology widening. Clinical review advised.
+              Isolated supraventricular ectopy, mild prematurity, or borderline morphology widening. Professional review advised.
             </p>
           </div>
 
@@ -521,7 +521,7 @@ export const MethodLimitationsView: React.FC = () => {
         <div className="ml-card-header">
           <ShieldAlert className="ml-card-icon" style={{ color: 'var(--color-secondary)' }} size={22} />
           <h3 id="heading-limitations" className="ml-card-title">
-            5. Technical Limitations & Clinical Guardrails
+            5. Technical Limitations & Safety Guardrails
           </h3>
         </div>
 
@@ -553,7 +553,7 @@ export const MethodLimitationsView: React.FC = () => {
               <AlertTriangle size={16} /> Single-Lead Representation (MLII)
             </h4>
             <p className="limitation-desc">
-              All evaluations are conducted exclusively on modified limb lead II (MLII). In clinical practice, multi-lead
+              All evaluations are conducted exclusively on modified limb lead II (MLII). In standard medical practice, multi-lead
               12-lead ECGs provide essential spatial cardiac vectors; single-lead rhythms cannot diagnose ischemia or bundle
               branch blocks definitively.
             </p>
@@ -566,7 +566,7 @@ export const MethodLimitationsView: React.FC = () => {
             <p className="limitation-desc">
               When baseline wander, saturation clipping, or high-frequency muscle noise degrades the signal quality below
               0.50, the risk categorization engine strictly overrides any model output to <code>INCONCLUSIVE</code> to prevent
-              misleading diagnostic suggestions.
+              misleading automated suggestions.
             </p>
           </div>
         </div>

@@ -320,20 +320,43 @@ export interface EcgBeatItem {
   predicted_class: string;
   probabilities: Record<string, number>;
   confidence: number;
+  certainty?: number;
+  certainty_label?: string;
+  predicted_class_probability?: number;
   risk_score: number;
   risk_level: string;
   qrs_duration_ms?: number | null;
+  qrs_robust_z?: number | null;
+  qrs_reference_median?: number | null;
+  qrs_reference_iqr?: number | null;
   morphology_score?: number | null;
   fwhm_ms?: number | null;
+  waveform?: number[];
+  r_peak_offset?: number;
+  qrs_onset_sample?: number | null;
+  qrs_offset_sample?: number | null;
+  risk_components?: Record<string, any>;
+  signal_quality_details?: Record<string, any>;
+  rhythm_metrics?: Record<string, any>;
+  model_reliability?: Record<string, any>;
 }
 
 export interface RhythmSummary {
   total_beats: number;
+  total_detected_peaks?: number;
+  analysed_beats?: number;
+  edge_skipped_count?: number;
+  edge_skipped_reason?: string;
   mean_hr_bpm: number;
   min_hr_bpm: number;
   max_hr_bpm: number;
   class_counts: Record<string, number>;
   burden_percentages: Record<string, number>;
+  burden_intervals?: Record<string, [number, number]>;
+  recording_level?: string;
+  recording_level_score?: number;
+  highest_beat_level?: string;
+  highest_beat_score?: number;
   max_risk_level: string;
   max_risk_score: number;
   pause_count: number;

@@ -11,6 +11,7 @@
       "median": 30.56,
       "mad": 25.0,
       "scale_1_4826_mad": 37.06,
+      "iqr": 50.0,
       "description": "Estimated QRS complex duration via derivative threshold method on normalized window"
     },
     "qrs_fwhm_ms": {

@@ -117,7 +117,7 @@ describe('MethodLimitationsView Component Tests', () => {
     expect(
       screen.getByRole('heading', {
         level: 3,
-        name: '5. Technical Limitations & Clinical Guardrails',
+        name: '5. Technical Limitations & Safety Guardrails',
       })
     ).toBeInTheDocument();
 

@@ -7,16 +7,6 @@ export type PercentContext = 'share' | 'accuracy' | 'delta';
 
 /**
  * Formats a decimal number (e.g. 0.8824 or 88.24) or percentage into a standardized percentage string.
- *
- * Rules:
- * - If value is passed as ratio (<= 1.0 and >= -1.0) and context != 'delta', convert to percentage (* 100).
- * - context === 'share':
- *     - If value < 0.1% and value > 0: format with 3 decimal places (e.g. "0.015%").
- *     - Otherwise: format with 2 decimal places (e.g. "88.24%").
- * - context === 'accuracy':
- *     - Always 2 decimal places (e.g. "94.44%", "0.00%").
- * - context === 'delta':
- *     - Signed format with 2 decimal places (e.g. "+6.04%", "-0.75%").
  */
 export function formatPercent(
   value: number,
@@ -68,3 +58,81 @@ export function formatSignedMetric(value: number, decimals: number = 4): string 
   const sign = value > 0 ? '+' : '';
   return `${sign}${value.toFixed(decimals)}`;
 }
+
+/**
+ * Formats millisecond time values with unit (e.g. "47.2 ms").
+ */
+export function formatMs(value: number | null | undefined, decimals: number = 1): string {
+  if (value === null || value === undefined || isNaN(value)) {
+    return 'N/A';
+  }
+  return `${value.toFixed(decimals)} ms`;
+}
+
+/**
+ * Formats heart rate BPM values with unit (e.g. "72.0 BPM").
+ */
+export function formatBpm(value: number | null | undefined, decimals: number = 1): string {
+  if (value === null || value === undefined || isNaN(value)) {
+    return 'N/A';
+  }
+  return `${value.toFixed(decimals)} BPM`;
+}
+
+/**
+ * Formats a risk score or numerical index to 1 decimal place.
+ */
+export function formatScore(value: number | null | undefined, decimals: number = 1): string {
+  if (value === null || value === undefined || isNaN(value)) {
+    return 'N/A';
+  }
+  return value.toFixed(decimals);
+}
+
+/**
+ * Formats certainty index C = (1 - H) * Q without a percent sign (W-05).
+ * e.g. "High (0.92)" or "0.92".
+ */
+export function formatCertainty(value: number | null | undefined, label?: string): string {
+  if (value === null || value === undefined || isNaN(value)) {
+    return 'N/A';
+  }
+  const formattedVal = value.toFixed(2);
+  return label ? `${label} (${formattedVal})` : formattedVal;
+}
+
+/**
+ * Formats Wilson 95% confidence interval for proportion k/n (W-06).
+ * e.g. "1 of 13 beats (7.7%, 95% range 1.4-33.3%)"
+ */
+export function formatWilson(
+  k: number,
+  n: number,
+  lo: number,
+  hi: number,
+  showCounts: boolean = true
+): string {
+  if (n <= 0) return '0 beats (0.0%)';
+  const pct = (k / n) * 100;
+  const loPct = lo * 100;
+  const hiPct = hi * 100;
+  const rangeStr = `${loPct.toFixed(1)}–${hiPct.toFixed(1)}%`;
+  if (showCounts) {
+    return `${k} of ${n} beats (${pct.toFixed(1)}%, 95% range ${rangeStr})`;
+  }
+  return `${pct.toFixed(1)}% (95% range ${rangeStr})`;
+}
+
+/**
+ * Centralized formatting namespace for all numerical values rendered in JSX.
+ */
+export const fmt = {
+  percent: formatPercent,
+  metric: formatMetric,
+  signedMetric: formatSignedMetric,
+  ms: formatMs,
+  bpm: formatBpm,
+  score: formatScore,
+  certainty: formatCertainty,
+  wilson: formatWilson,
+};

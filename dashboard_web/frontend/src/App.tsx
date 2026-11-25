@@ -18,6 +18,14 @@ export const App: React.FC = () => {
   const [activeView, setActiveView] = useState<ViewKey>('overview');
   const [isSidebarOpenMobile, setIsSidebarOpenMobile] = useState<boolean>(false);
   const [isBackendHealthy, setIsBackendHealthy] = useState<boolean | null>(null);
+  const [initialBeatForCheckHeartbeat, setInitialBeatForCheckHeartbeat] = useState<{
+    waveform: number[];
+    rr_prev: number;
+    rr_next?: number | null;
+    rr_local?: number | null;
+    model_name?: string;
+    timeline_mode?: string;
+  } | null>(null);
 
   useEffect(() => {
     // Check backend health status
@@ -85,12 +93,24 @@ export const App: React.FC = () => {
           )}
           {activeView === 'analyze' && (
             <ErrorBoundary viewName="Check a Heartbeat">
-              <CheckHeartbeatView />
+              <CheckHeartbeatView initialBeat={initialBeatForCheckHeartbeat} />
             </ErrorBoundary>
           )}
           {activeView === 'upload' && (
             <ErrorBoundary viewName="Upload ECG (WAV)">
-              <UploadEcgView />
+              <UploadEcgView
+                onOpenBeatInCheckHeartbeat={(beat, modelName, mode) => {
+                  setInitialBeatForCheckHeartbeat({
+                    waveform: beat.waveform || [],
+                    rr_prev: beat.rr_prev,
+                    rr_next: beat.rr_next,
+                    rr_local: beat.rr_local,
+                    model_name: modelName,
+                    timeline_mode: mode,
+                  });
+                  setActiveView('analyze');
+                }}
+              />
             </ErrorBoundary>
           )}
           {activeView === 'method' && (

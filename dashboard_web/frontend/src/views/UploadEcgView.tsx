@@ -18,9 +18,14 @@ import {
   RecommendationResponse,
   WavDecodeResponse,
 } from '../types';
+import { fmt } from '../utils/formatters';
 import './UploadEcgView.css';
 
-export const UploadEcgView: React.FC = () => {
+export interface UploadEcgViewProps {
+  onOpenBeatInCheckHeartbeat?: (beat: EcgBeatItem, model: string, mode: string) => void;
+}
+
+export const UploadEcgView: React.FC<UploadEcgViewProps> = ({ onOpenBeatInCheckHeartbeat }) => {
   // Stepper state (1 to 5)
   const [currentStep, setCurrentStep] = useState<number>(1);
 
@@ -219,7 +224,7 @@ export const UploadEcgView: React.FC = () => {
         </h2>
         <p>
           Stateless 5-step single-lead ECG audio analyzer with automated 360 Hz resampling,
-          Pan-Tompkins R-peak detection, multi-beat rhythm screening, and clinical guidance.
+          Pan-Tompkins R-peak detection, multi-beat rhythm screening, and evaluation guidance.
         </p>
       </header>
 
@@ -597,47 +602,63 @@ export const UploadEcgView: React.FC = () => {
             <div className="metric-stat-card">
               <span className="label">Total Beats</span>
               <span className="value">{analyzeData.rhythm_summary.total_beats}</span>
-              <span style={{ fontSize: '12px', color: 'var(--color-text-muted)' }}>
-                {analyzeData.duration_seconds}s recording
+              <span style={{ fontSize: '11px', color: 'var(--color-text-muted)' }}>
+                {analyzeData.rhythm_summary.edge_skipped_reason || `${fmt.metric(analyzeData.duration_seconds, 1)}s recording`}
               </span>
             </div>
 
             <div className="metric-stat-card">
               <span className="label">Heart Rate</span>
-              <span className="value">{analyzeData.rhythm_summary.mean_hr_bpm} BPM</span>
+              <span className="value">{fmt.bpm(analyzeData.rhythm_summary.mean_hr_bpm)}</span>
               <span style={{ fontSize: '12px', color: 'var(--color-text-muted)' }}>
-                Range: {analyzeData.rhythm_summary.min_hr_bpm} - {analyzeData.rhythm_summary.max_hr_bpm} BPM
+                Range: {fmt.bpm(analyzeData.rhythm_summary.min_hr_bpm)} – {fmt.bpm(analyzeData.rhythm_summary.max_hr_bpm)}
               </span>
             </div>
 
             <div className="metric-stat-card">
-              <span className="label">Max Risk Severity</span>
+              <span className="label">Recording Level (90th percentile)</span>
               <span
                 className="value"
                 style={{
                   color:
-                    analyzeData.rhythm_summary.max_risk_level === 'HIGH'
+                    (analyzeData.rhythm_summary.recording_level || analyzeData.rhythm_summary.max_risk_level) === 'HIGH'
                       ? 'var(--color-risk-high)'
-                      : analyzeData.rhythm_summary.max_risk_level === 'MODERATE'
+                      : (analyzeData.rhythm_summary.recording_level || analyzeData.rhythm_summary.max_risk_level) === 'MODERATE'
                       ? 'var(--color-risk-moderate)'
                       : 'var(--color-risk-low)',
                 }}
               >
-                {analyzeData.rhythm_summary.max_risk_level}
+                {analyzeData.rhythm_summary.recording_level || analyzeData.rhythm_summary.max_risk_level} ({fmt.score(analyzeData.rhythm_summary.recording_level_score ?? analyzeData.rhythm_summary.max_risk_score)})
               </span>
-              <span style={{ fontSize: '12px', color: 'var(--color-text-muted)' }}>
-                Max Score: {analyzeData.rhythm_summary.max_risk_score} / 100
+              <span style={{ fontSize: '11px', color: 'var(--color-text-muted)' }}>
+                Highest single beat: {analyzeData.rhythm_summary.highest_beat_level || analyzeData.rhythm_summary.max_risk_level} ({fmt.score(analyzeData.rhythm_summary.highest_beat_score || analyzeData.rhythm_summary.max_risk_score)})
+              </span>
+              <span style={{ fontSize: '10px', color: 'var(--color-text-muted)', marginTop: '2px' }}>
+                The level describes the recording overall. Flags describe individual beats.
               </span>
             </div>
 
             <div className="metric-stat-card">
               <span className="label">Ectopic Burden</span>
-              <span className="value">
-                V: {analyzeData.rhythm_summary.burden_percentages.V || 0}%
+              <span className="value" style={{ fontSize: '12px', whiteSpace: 'normal', lineHeight: 1.3 }}>
+                V: {analyzeData.rhythm_summary.burden_intervals?.V
+                  ? fmt.wilson(
+                      analyzeData.rhythm_summary.class_counts.V || 0,
+                      analyzeData.rhythm_summary.total_beats,
+                      analyzeData.rhythm_summary.burden_intervals.V[0],
+                      analyzeData.rhythm_summary.burden_intervals.V[1]
+                    )
+                  : `${fmt.percent(analyzeData.rhythm_summary.burden_percentages.V || 0, 'share', true)}`}
               </span>
-              <span style={{ fontSize: '12px', color: 'var(--color-text-muted)' }}>
-                S: {analyzeData.rhythm_summary.burden_percentages.S || 0}% | F:{' '}
-                {analyzeData.rhythm_summary.burden_percentages.F || 0}%
+              <span style={{ fontSize: '11px', color: 'var(--color-text-muted)', marginTop: '4px' }}>
+                S: {analyzeData.rhythm_summary.burden_intervals?.S
+                  ? fmt.wilson(
+                      analyzeData.rhythm_summary.class_counts.S || 0,
+                      analyzeData.rhythm_summary.total_beats,
+                      analyzeData.rhythm_summary.burden_intervals.S[0],
+                      analyzeData.rhythm_summary.burden_intervals.S[1]
+                    )
+                  : `${fmt.percent(analyzeData.rhythm_summary.burden_percentages.S || 0, 'share', true)}`}
               </span>
             </div>
           </div>
@@ -656,76 +677,186 @@ export const UploadEcgView: React.FC = () => {
                 >
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                     <span style={{ fontSize: '11px', color: 'var(--color-text-muted)' }}>
-                      #{beat.beat_index + 1} ({beat.time_seconds}s)
+                      #{beat.beat_index + 1} ({fmt.metric(beat.time_seconds, 2)}s)
                     </span>
                     <span className={`beat-class-pill class-pill-${beat.predicted_class}`}>
                       {beat.predicted_class}
                     </span>
                   </div>
                   <div style={{ fontSize: '12px', fontWeight: 600 }}>
-                    Risk: {beat.risk_score} ({beat.risk_level})
+                    Risk: {fmt.score(beat.risk_score)} ({beat.risk_level})
                   </div>
                   <div style={{ fontSize: '11px', color: 'var(--color-text-muted)' }}>
-                    Conf: {(beat.confidence * 100).toFixed(1)}%
+                    Certainty: {fmt.certainty(beat.certainty, beat.certainty_label)}
                   </div>
                   <div style={{ fontSize: '10px', color: 'var(--color-text-muted)' }}>
-                    RR: {beat.rr_prev} / {beat.rr_next ?? '--'}
+                    RR: {fmt.score(beat.rr_prev, 0)} / {beat.rr_next !== null && beat.rr_next !== undefined ? fmt.score(beat.rr_next, 0) : '--'}
                   </div>
                 </div>
               ))}
             </div>
           </div>
 
-          {/* Single Beat Inspection Box */}
-          {analyzeData.beats[selectedBeatIdx] && (
-            <div
-              style={{
-                backgroundColor: 'var(--color-surface-elevated)',
-                padding: '16px',
-                borderRadius: '6px',
-                border: '1px solid var(--color-border)',
-              }}
-            >
-              <h4 style={{ fontSize: '14px', fontWeight: 600, marginBottom: '8px' }}>
-                Beat #{selectedBeatIdx + 1} Detailed Breakdown ({analyzeData.beats[selectedBeatIdx].time_seconds}s)
-              </h4>
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '16px', fontSize: '13px' }}>
-                <span>
-                  <strong>Predicted Class:</strong>{' '}
-                  <span className={`beat-class-pill class-pill-${analyzeData.beats[selectedBeatIdx].predicted_class}`}>
-                    {analyzeData.beats[selectedBeatIdx].predicted_class}
-                  </span>
-                </span>
-                <span>
-                  <strong>Confidence:</strong>{' '}
-                  {(analyzeData.beats[selectedBeatIdx].confidence * 100).toFixed(1)}%
-                </span>
-                <span>
-                  <strong>QRS Duration:</strong>{' '}
-                  {analyzeData.beats[selectedBeatIdx].qrs_duration_ms
-                    ? `${analyzeData.beats[selectedBeatIdx].qrs_duration_ms} ms`
-                    : 'N/A (Causal Mode)'}
-                </span>
-                <span>
-                  <strong>FWHM:</strong>{' '}
-                  {analyzeData.beats[selectedBeatIdx].fwhm_ms
-                    ? `${analyzeData.beats[selectedBeatIdx].fwhm_ms} ms`
-                    : 'N/A'}
-                </span>
-                <span>
-                  <strong>Risk Score:</strong> {analyzeData.beats[selectedBeatIdx].risk_score} (
-                  {analyzeData.beats[selectedBeatIdx].risk_level})
-                </span>
+          {/* Single Beat Inspection Box (W-07, W-02, W-03, W-05) */}
+          {analyzeData.beats[selectedBeatIdx] && (() => {
+            const beat = analyzeData.beats[selectedBeatIdx];
+            const win = beat.waveform || [];
+            const minV = win.length > 0 ? Math.min(...win) : -2;
+            const maxV = win.length > 0 ? Math.max(...win) : 2;
+            const rangeV = Math.max(1e-4, maxV - minV);
+            const svgPoints = win.map((v, idx) => `${(idx / Math.max(1, win.length - 1)) * 400},${80 - ((v - minV) / rangeV) * 70 - 5}`).join(' ');
+            const rOffset = beat.r_peak_offset ?? (timelineMode === 'phase2_offline' ? 90 : 199);
+            const rX = (rOffset / Math.max(1, win.length - 1)) * 400;
+
+            const qrsOnsetX = beat.qrs_onset_sample !== null && beat.qrs_onset_sample !== undefined
+              ? (beat.qrs_onset_sample / Math.max(1, win.length - 1)) * 400
+              : null;
+            const qrsOffsetX = beat.qrs_offset_sample !== null && beat.qrs_offset_sample !== undefined
+              ? (beat.qrs_offset_sample / Math.max(1, win.length - 1)) * 400
+              : null;
+
+            return (
+              <div
+                style={{
+                  backgroundColor: 'var(--color-surface-elevated)',
+                  padding: '16px',
+                  borderRadius: '6px',
+                  border: '1px solid var(--color-border)',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '12px',
+                }}
+              >
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
+                  <h4 style={{ fontSize: '14px', fontWeight: 600, margin: 0 }}>
+                    Beat #{selectedBeatIdx + 1} Detailed Breakdown ({fmt.metric(beat.time_seconds, 2)}s)
+                  </h4>
+                  <button
+                    type="button"
+                    className="btn-secondary"
+                    style={{ fontSize: '12px', padding: '4px 10px' }}
+                    onClick={() => {
+                      if (onOpenBeatInCheckHeartbeat) {
+                        onOpenBeatInCheckHeartbeat(beat, model, timelineMode);
+                      }
+                    }}
+                  >
+                    Open this beat in Check a Heartbeat
+                  </button>
+                </div>
+
+                {/* 200-sample waveform SVG preview */}
+                {win.length > 0 && (
+                  <div style={{ backgroundColor: 'var(--color-surface)', padding: '8px', borderRadius: '4px', border: '1px solid var(--color-border-subtle)' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '11px', color: 'var(--color-text-muted)', marginBottom: '4px' }}>
+                      <span>Window: {win.length} samples (R at offset {rOffset})</span>
+                      <span style={{ color: 'var(--color-risk-high)' }}>--- R-peak marker</span>
+                    </div>
+                    <svg viewBox="0 0 400 80" style={{ width: '100%', height: '80px', display: 'block' }}>
+                      {qrsOnsetX !== null && qrsOffsetX !== null && qrsOffsetX > qrsOnsetX && (
+                        <rect
+                          x={qrsOnsetX}
+                          y="0"
+                          width={qrsOffsetX - qrsOnsetX}
+                          height="80"
+                          fill="rgba(59, 130, 246, 0.15)"
+                        />
+                      )}
+                      <line x1="0" y1="40" x2="400" y2="40" stroke="var(--color-border)" strokeWidth="0.5" strokeDasharray="2,2" />
+                      <line x1={rX} y1="0" x2={rX} y2="80" stroke="var(--color-risk-high)" strokeDasharray="3,3" strokeWidth="1.5" />
+                      <polyline points={svgPoints} fill="none" stroke="var(--color-primary)" strokeWidth="1.5" />
+                    </svg>
+                  </div>
+                )}
+
+                {/* Calibrated Probability Bars */}
+                <div>
+                  <div style={{ fontSize: '12px', fontWeight: 600, marginBottom: '4px' }}>
+                    Model Probabilities:
+                  </div>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(80px, 1fr))', gap: '8px' }}>
+                    {(['N', 'S', 'V', 'F', 'Q'] as const).map((cls) => {
+                      const p = beat.probabilities?.[cls] || 0;
+                      return (
+                        <div key={cls} style={{ fontSize: '11px', backgroundColor: 'var(--color-surface)', padding: '6px', borderRadius: '4px', border: '1px solid var(--color-border-subtle)' }}>
+                          <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '2px' }}>
+                            <span className={`beat-class-pill class-pill-${cls}`}>{cls}</span>
+                            <span>{fmt.percent(p, 'accuracy')}</span>
+                          </div>
+                          <div style={{ width: '100%', height: '4px', backgroundColor: 'var(--color-border)', borderRadius: '2px', overflow: 'hidden' }}>
+                            <div style={{ width: `${Math.min(100, Math.max(0, p * 100))}%`, height: '100%', backgroundColor: `var(--color-class-${cls.toLowerCase()})` }} />
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Key Metrics Grid */}
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '12px', fontSize: '12px' }}>
+                  <div style={{ backgroundColor: 'var(--color-surface)', padding: '8px', borderRadius: '4px', border: '1px solid var(--color-border-subtle)' }}>
+                    <strong>Classification & Certainty:</strong>
+                    <div>Class: <span className={`beat-class-pill class-pill-${beat.predicted_class}`}>{beat.predicted_class}</span></div>
+                    <div>Certainty: {fmt.certainty(beat.certainty, beat.certainty_label)}</div>
+                    <div>Model probability for {beat.predicted_class}: {fmt.percent(beat.predicted_class_probability ?? beat.confidence, 'accuracy')}</div>
+                  </div>
+
+                  <div style={{ backgroundColor: 'var(--color-surface)', padding: '8px', borderRadius: '4px', border: '1px solid var(--color-border-subtle)' }}>
+                    <strong>Estimated QRS width (algorithm estimate):</strong>
+                    <div>{fmt.ms(beat.qrs_duration_ms)}</div>
+                    <div style={{ fontSize: '11px', color: 'var(--color-text-muted)' }}>
+                      Median {fmt.ms(beat.qrs_reference_median || 30.56)}, IQR {fmt.ms(beat.qrs_reference_iqr || 50.0)}, robust z = {beat.qrs_robust_z ?? 'N/A'}
+                    </div>
+                    <p style={{ fontSize: '10px', color: 'var(--color-text-muted)', margin: '2px 0 0 0' }}>
+                      Compared with normal beats in the training data, not a clinical measurement.
+                    </p>
+                  </div>
+
+                  <div style={{ backgroundColor: 'var(--color-surface)', padding: '8px', borderRadius: '4px', border: '1px solid var(--color-border-subtle)' }}>
+                    <strong>FWHM & Morphology:</strong>
+                    <div>FWHM: {beat.fwhm_ms !== null && beat.fwhm_ms !== undefined ? fmt.ms(beat.fwhm_ms) : (timelineMode === 'phase4_causal' ? 'N/A (Causal Mode)' : 'N/A')}</div>
+                    <div>Morphology score: {fmt.score(beat.morphology_score, 2)}</div>
+                    <div>Risk score: {fmt.score(beat.risk_score)} ({beat.risk_level})</div>
+                  </div>
+
+                  <div style={{ backgroundColor: 'var(--color-surface)', padding: '8px', borderRadius: '4px', border: '1px solid var(--color-border-subtle)' }}>
+                    <strong>Components (A / I / M):</strong>
+                    <div>Model Severity (A, 60%): {fmt.score(beat.risk_components?.model_severity_A, 2)}</div>
+                    <div>Irregularity (I, 25%): {fmt.score(beat.risk_components?.rhythm_irregularity_I, 2)}</div>
+                    <div>Morphology (M, 15%): {fmt.score(beat.risk_components?.morphology_deviation_M, 2)}</div>
+                  </div>
+
+                  <div style={{ backgroundColor: 'var(--color-surface)', padding: '8px', borderRadius: '4px', border: '1px solid var(--color-border-subtle)' }}>
+                    <strong>Rhythm Metrics:</strong>
+                    <div>PI: {fmt.score(beat.rhythm_metrics?.prematurity_index, 2)}</div>
+                    <div>PR: {timelineMode === 'phase4_causal' ? 'N/A (Requires future signal)' : fmt.score(beat.rhythm_metrics?.pause_ratio_PR, 2)}</div>
+                    <div>SR: {timelineMode === 'phase4_causal' ? 'N/A (Requires future signal)' : fmt.score(beat.rhythm_metrics?.pair_sum_ratio_SR, 2)}</div>
+                    <div>Pattern: {beat.rhythm_metrics?.pause_pattern_label || 'Normal'}</div>
+                  </div>
+
+                  <div style={{ backgroundColor: 'var(--color-surface)', padding: '8px', borderRadius: '4px', border: '1px solid var(--color-border-subtle)' }}>
+                    <strong>Signal Quality & Reliability:</strong>
+                    <div>Quality (Q): {fmt.score(beat.signal_quality_details?.quality_score, 2)}</div>
+                    <div>DS2 Precision ({beat.predicted_class}): {fmt.percent(beat.model_reliability?.ds2_precision || 0, 'accuracy')}</div>
+                    <div>DS2 Recall ({beat.predicted_class}): {fmt.percent(beat.model_reliability?.ds2_recall || 0, 'accuracy')}</div>
+                  </div>
+                </div>
+
+                {beat.model_reliability?.low_recall_warning && (
+                  <div style={{ padding: '6px 10px', backgroundColor: 'rgba(239, 68, 68, 0.1)', border: '1px solid var(--color-risk-high)', borderRadius: '4px', fontSize: '11px', color: 'var(--color-risk-high)' }}>
+                    <strong>Notice:</strong> {beat.model_reliability.low_recall_warning}
+                  </div>
+                )}
               </div>
-            </div>
-          )}
+            );
+          })()}
 
           <div className="step-actions">
             <button type="button" className="btn-secondary" onClick={() => setCurrentStep(3)}>
               <ChevronLeft size={16} /> Back to R-Peaks
             </button>
             <button type="button" className="btn-primary" onClick={() => setCurrentStep(5)}>
-              Next: Clinical Guidance <ChevronRight size={16} />
+              Next: Review Guidance <ChevronRight size={16} />
             </button>
           </div>
         </section>
@@ -735,7 +866,7 @@ export const UploadEcgView: React.FC = () => {
       {currentStep === 5 && analyzeData && recommendation && (
         <section className="upload-card" aria-labelledby="step5-title">
           <h3 id="step5-title" style={{ fontFamily: 'var(--font-serif)', fontSize: '18px' }}>
-            Step 5: Clinical Guidance, Symptom Escalation & Report Export
+            Step 5: Review Guidance, Symptom Escalation & Report Export
           </h3>
 
           {/* Triage Banner */}
@@ -753,16 +884,16 @@ export const UploadEcgView: React.FC = () => {
           {/* Interactive Symptom Checklist */}
           <div>
             <h4 style={{ fontSize: '14px', fontWeight: 600, marginBottom: '4px' }}>
-              Optional Patient Symptom Checklist (Interactive Triage Escalation)
+              Optional Symptom Checklist (Interactive Evaluation Escalation)
               {isUpdatingRec && (
                 <span style={{ fontSize: '11px', color: 'var(--color-primary)', fontWeight: 'normal', marginLeft: '8px' }}>
-                  (Re-evaluating triage...)
+                  (Re-evaluating recommendations...)
                 </span>
               )}
             </h4>
             <p style={{ fontSize: '12px', color: 'var(--color-text-muted)', marginBottom: '8px' }}>
               Check any symptoms experienced during or around the recording. Red-flag symptoms escalate
-              clinical urgency immediately without modifying the objective model risk score R.
+              evaluation urgency immediately without modifying the objective model risk score R.
             </p>
 
             <div className="symptom-checklist">
@@ -806,16 +937,16 @@ export const UploadEcgView: React.FC = () => {
                   onChange={() => handleToggleSymptom('palpitations')}
                 />
                 <span>
-                  <strong>Noticeable palpitations or racing heart</strong> (Elective Clinical Review)
+                  <strong>Noticeable palpitations or racing heart</strong> (Elective Review)
                 </span>
               </label>
             </div>
           </div>
 
-          {/* Clinical Rationale */}
+          {/* Evaluation Rationale */}
           <div>
             <h4 style={{ fontSize: '13px', fontWeight: 600, marginBottom: '6px' }}>
-              Clinical Decision Rationale:
+              Evaluation Rationale:
             </h4>
             <ul style={{ paddingLeft: '20px', fontSize: '13px', display: 'flex', flexDirection: 'column', gap: '4px' }}>
               {recommendation.clinical_rationale.map((item, idx) => (
@@ -865,7 +996,7 @@ export const UploadEcgView: React.FC = () => {
                 type="button"
                 className="btn-secondary"
                 onClick={() => window.print()}
-                title="Print full clinical summary or save as PDF"
+                title="Print summary report or save as PDF"
               >
                 <Printer size={16} /> Print / Save PDF
               </button>

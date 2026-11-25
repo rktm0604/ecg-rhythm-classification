@@ -257,20 +257,43 @@ class EcgBeatItem(BaseModel):
     predicted_class: str
     probabilities: dict[str, float]
     confidence: float
+    certainty: float = 0.0
+    certainty_label: str = "Low"
+    predicted_class_probability: float = 0.0
     risk_score: float
     risk_level: str
     qrs_duration_ms: Optional[float] = None
+    qrs_robust_z: Optional[float] = None
+    qrs_reference_median: Optional[float] = None
+    qrs_reference_iqr: Optional[float] = None
     morphology_score: Optional[float] = None
     fwhm_ms: Optional[float] = None
+    waveform: list[float] = Field(default_factory=list)
+    r_peak_offset: int = 90
+    qrs_onset_sample: Optional[int] = None
+    qrs_offset_sample: Optional[int] = None
+    risk_components: dict[str, Any] = Field(default_factory=dict)
+    signal_quality_details: dict[str, Any] = Field(default_factory=dict)
+    rhythm_metrics: dict[str, Any] = Field(default_factory=dict)
+    model_reliability: dict[str, Any] = Field(default_factory=dict)
 
 
 class RhythmSummary(BaseModel):
     total_beats: int
+    total_detected_peaks: int = 0
+    analysed_beats: int = 0
+    edge_skipped_count: int = 0
+    edge_skipped_reason: str = ""
     mean_hr_bpm: float
     min_hr_bpm: float
     max_hr_bpm: float
     class_counts: dict[str, int]
     burden_percentages: dict[str, float]
+    burden_intervals: dict[str, list[float]] = Field(default_factory=dict)
+    recording_level: str = "LOW"
+    recording_level_score: float = 0.0
+    highest_beat_level: str = "LOW"
+    highest_beat_score: float = 0.0
     max_risk_level: str
     max_risk_score: float
     pause_count: int

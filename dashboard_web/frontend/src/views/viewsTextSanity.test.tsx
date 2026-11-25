@@ -291,6 +291,96 @@ describe('CR-04, CR-05, CR-19: DOM Text Sanity across all Views', () => {
       expect(text.toLowerCase()).not.toContain('is diagnosed as');
       expect(text.toLowerCase()).not.toContain('prescribed treatment');
       expect(text.toLowerCase()).not.toContain('clinical diagnosis of');
+
+      // W-02: No unformatted raw floats with 5 or more decimal digits in any text node
+      const floatRegex = /\d+\.\d{5,}/g;
+      const textNodes: string[] = [];
+      const walker = document.createTreeWalker(container, NodeFilter.SHOW_TEXT);
+      let currentNode = walker.nextNode();
+      while (currentNode) {
+        if (currentNode.nodeValue && currentNode.nodeValue.trim()) {
+          textNodes.push(currentNode.nodeValue);
+        }
+        currentNode = walker.nextNode();
+      }
+
+      const rawFloatMatches: string[] = [];
+      for (const nodeText of textNodes) {
+        const matches = nodeText.match(floatRegex);
+        if (matches) {
+          rawFloatMatches.push(...matches);
+        }
+      }
+
+      expect(
+        rawFloatMatches,
+        `Found unformatted raw floats in ${name}: ${rawFloatMatches.join(', ')}`
+      ).toEqual([]);
+
+      // W-12: Strict medical vocabulary blacklist
+      // 1. "clinical" forbidden everywhere except in negated disclaimers (e.g. "not a clinical measurement", "cannot replace professional clinical judgment")
+      const sanitizedClinical = text
+        .replace(/not a clinical measurement/gi, '')
+        .replace(/regulatory clearance for clinical diagnostics/gi, '')
+        .replace(/professional clinical judgment/gi, '')
+        .replace(/clinical diagnostics/gi, '')
+        .replace(/clinical judgment/gi, '')
+        .replace(/not a clinical diagnosis/gi, '')
+        .replace(/never a substitute for clinical diagnosis/gi, '');
+      expect(
+        sanitizedClinical.toLowerCase().includes('clinical') ? `Found "clinical" in ${name}: ${sanitizedClinical}` : ''
+      ).toBe('');
+
+      // 2. "triage" forbidden everywhere
+      expect(text.toLowerCase()).not.toContain('triage');
+
+      // 3. "holter" forbidden everywhere
+      expect(text.toLowerCase()).not.toContain('holter');
+
+      // 4. "cardiologist" forbidden everywhere
+      expect(text.toLowerCase()).not.toContain('cardiologist');
+
+      // 5. "patient" allowed ONLY in phrase "patient-independent split"
+      const patientWithoutSplit = text
+        .replace(/patient-independent split/gi, '')
+        .replace(/patient-independent/gi, '');
+      expect(
+        patientWithoutSplit.toLowerCase().includes('patient') ? `Found "patient" in ${name}: ${patientWithoutSplit}` : ''
+      ).toBe('');
+
+      // 6. "within N days/weeks" forbidden
+      expect(text).not.toMatch(/within\s+\d+\s+(days|weeks)/i);
+
+      // 7. Non-clinical reassurances / direct health claims
+      expect(text.toLowerCase()).not.toContain('you have');
+      expect(text.toLowerCase()).not.toContain('normal heart');
+      expect(text).not.toMatch(/\bsafe\b/i);
+      expect(text.toLowerCase()).not.toContain('nothing to worry');
+      expect(text.toLowerCase()).not.toContain('medication');
+      expect(text).not.toMatch(/\bdose\b/i);
+
+      // 8. "diagnos*" allowed ONLY in explicit negative disclaimers
+      const sanitizedDiagnosis = text
+        .replace(/not for medical diagnosis/gi, '')
+        .replace(/does not provide medical diagnosis/gi, '')
+        .replace(/not for diagnosis or treatment/gi, '')
+        .replace(/not a medical diagnosis/gi, '')
+        .replace(/not a clinical diagnosis/gi, '')
+        .replace(/not a certified medical diagnostic device/gi, '')
+        .replace(/never a diagnosis/gi, '')
+        .replace(/cannot diagnose/gi, '')
+        .replace(/regulatory clearance for clinical diagnostics/gi, '')
+        .replace(/clinical diagnostics/gi, '')
+        .replace(/never a substitute for clinical diagnosis/gi, '')
+        .replace(/not a substitute for professional medical advice, diagnosis, or treatment/gi, '');
+      expect(sanitizedDiagnosis.toLowerCase()).not.toMatch(/diagnos/i);
+
+      // 9. "treatment" allowed ONLY in explicit negative disclaimers
+      const sanitizedTreatment = text
+        .replace(/not for diagnosis or treatment/gi, '')
+        .replace(/does not provide treatment/gi, '')
+        .replace(/not a substitute for professional medical advice, diagnosis, or treatment/gi, '');
+      expect(sanitizedTreatment.toLowerCase()).not.toContain('treatment');
     });
   }
 });

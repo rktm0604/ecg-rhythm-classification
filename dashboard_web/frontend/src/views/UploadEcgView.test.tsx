@@ -219,10 +219,10 @@ describe('UploadEcgView Component Tests', () => {
     expect(screen.getByText(/Step 4: Rhythm Summary & Beat Classification Tape/i)).toBeInTheDocument();
     expect(screen.getByText(/73\.2 BPM/i)).toBeInTheDocument();
 
-    // 6. Click Next: Clinical Guidance -> Step 5
-    const nextGuidanceBtn = screen.getByRole('button', { name: /Next: Clinical Guidance/i });
+    // 6. Click Next: Review Guidance -> Step 5
+    const nextGuidanceBtn = screen.getByRole('button', { name: /Next: Review Guidance/i });
     fireEvent.click(nextGuidanceBtn);
-    expect(screen.getByText(/Step 5: Clinical Guidance, Symptom Escalation & Report Export/i)).toBeInTheDocument();
+    expect(screen.getByText(/Step 5: Review Guidance, Symptom Escalation & Report Export/i)).toBeInTheDocument();
     expect(screen.getByText(/Routine Monitoring \/ Normal Screening/i)).toBeInTheDocument();
   });
 
@@ -240,7 +240,7 @@ describe('UploadEcgView Component Tests', () => {
     // Jump to step 5 directly using stepper nav
     const step5NavBtn = screen.getByRole('button', { name: /5\. Guidance/i });
     fireEvent.click(step5NavBtn);
-    expect(screen.getByText(/Step 5: Clinical Guidance/i)).toBeInTheDocument();
+    expect(screen.getByText(/Step 5: Review Guidance/i)).toBeInTheDocument();
 
     // Currently ROUTINE
     expect(screen.getByText(/Routine Monitoring \/ Normal Screening/i)).toBeInTheDocument();
