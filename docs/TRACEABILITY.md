@@ -100,3 +100,23 @@ This document establishes bidirectional traceability between all requirements of
 | **RSK-05** | Confidence score $C = (1 - H) \cdot Q$ with guardrail warning if $C < 0.60$ | `dashboard_web/backend/app/risk_engine.py` | `test_risk_engine.py` | **VERIFIED** |
 | **RSK-06** | Wilson score interval for ectopic burden percentage (95% CI) | `dashboard_web/backend/app/risk_engine.py` | `test_risk_engine.py` | **VERIFIED** |
 | **RSK-07** | HRV metrics computation (SDNN, RMSSD, pNN50, Mean Heart Rate) | `dashboard_web/backend/app/risk_engine.py` | `test_risk_engine.py` | **VERIFIED** |
+
+---
+
+## 5. Revision 3: Upload ECG (WAV) Overhaul & Recommendation Engine v2
+
+| Requirement ID | Requirement Description | Implementation Location | Verification Tests | Status |
+| :--- | :--- | :--- | :--- | :--- |
+| **WAV-R3-01** | Client-side RIFF WAV header parser & pre-flight validation | `dashboard_web/frontend/src/utils/wavParser.ts` | `wavParser.test.ts` | **VERIFIED** |
+| **WAV-R3-02** | Stereo channel, polarity inversion, and `fs_override` controls | `wav_processor.py`, `routers/wav.py`, `UploadEcgView.tsx` | `test_wav_pipeline.py` | **VERIFIED** |
+| **WAV-R3-03** | Non-diagnostic demo recording labels (W-11) | `dashboard_web/backend/app/routers/wav.py` | `UploadEcgView.test.tsx` | **VERIFIED** |
+| **PIPE-R3-01** | Boundary edge-beat skipping without padding or RR copy (W-01) | `dashboard_web/backend/app/routers/ecg.py` | `test_r3_reproductions.py`, `test_r3_edge_cases.py` | **VERIFIED** |
+| **PIPE-R3-02** | 90th-percentile nearest-rank recording level (W-04) | `dashboard_web/backend/app/routers/ecg.py` | `test_r3_reproductions.py` | **VERIFIED** |
+| **PIPE-R3-03** | Certainty $C$ without `%`, distinct from class probability (W-05) | `formatters.ts`, `UploadEcgView.tsx` | `formatters.test.ts`, `test_ecg_pipeline.py` | **VERIFIED** |
+| **PIPE-R3-04** | Wilson 95% intervals for ectopic & flagged beat burdens (W-06) | `risk_engine.py`, `formatters.ts` | `test_r3_reproductions.py`, `formatters.test.ts` | **VERIFIED** |
+| **PIPE-R3-05** | Shared `fmt.*` formatters & DOM float leak check (W-02, W-12) | `formatters.ts`, `viewsTextSanity.test.tsx` | `viewsTextSanity.test.tsx` | **VERIFIED** |
+| **EDIT-R3-01** | `EcgViewer` canvas + fixed-radius SVG markers + keyboard/undo (W-09) | `EcgViewer.tsx`, `ecgSession.ts` | `shared.test.tsx`, `ecgSession.test.ts` | **VERIFIED** |
+| **EDIT-R3-02** | Re-analysis on `custom_peaks` & stale results banner | `routers/ecg.py`, `UploadEcgView.tsx` | `test_ecg_pipeline.py` | **VERIFIED** |
+| **REC-R3-01** | Recommendation Engine v2 deterministic T0–T4 & ladder (W-13..W-15) | `recommendation_engine.py`, `recommendation_rules.json` | `test_recommendations.py`, `test_r3_edge_cases.py` | **VERIFIED** |
+| **REC-R3-02** | WCAG 2.1 AA contrast token pairs ($\ge 4.5:1$ text) | `tokens.css`, `scripts/check_contrast.mjs` | `scripts/check_contrast.mjs` (20/20 pass) | **VERIFIED** |
+| **QA-R3-01** | Multi-session determinism & bundle size $\le 250\text{ KB}$ gzip | `scripts/verify_r3_qa.py` | `scripts/verify_r3_qa.py` (207.93 KB gzip) | **VERIFIED** |
