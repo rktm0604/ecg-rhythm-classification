@@ -6,7 +6,7 @@ from .config import settings
 from .errors import AppError, app_error_handler
 from .artifacts import artifact_store
 from .inference import inference_service
-from .routers import phase2, phase4, samples, analyze, metadata
+from .routers import phase2, phase4, samples, analyze, metadata, wav
 
 
 @asynccontextmanager
@@ -50,6 +50,7 @@ app.include_router(phase4.router)
 app.include_router(samples.router)
 app.include_router(analyze.router)
 app.include_router(metadata.router)
+app.include_router(wav.router)
 
 
 @app.get("/api/health")

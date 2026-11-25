@@ -70,6 +70,66 @@ class ArtifactSchemaError(AppError):
         )
 
 
+class FileTooLargeError(AppError):
+    def __init__(self, message: str = "File size exceeds 10 MB maximum limit.", details: dict[str, Any] | None = None):
+        super().__init__(
+            code="FILE_TOO_LARGE",
+            message=message,
+            status_code=413,
+            details=details,
+        )
+
+
+class InvalidWavHeaderError(AppError):
+    def __init__(self, message: str = "Invalid WAV header or unsupported audio format.", details: dict[str, Any] | None = None):
+        super().__init__(
+            code="INVALID_WAV_HEADER",
+            message=message,
+            status_code=400,
+            details=details,
+        )
+
+
+class InvalidSampleRateError(AppError):
+    def __init__(self, message: str = "Sample rate outside supported range (100 Hz to 48 kHz).", details: dict[str, Any] | None = None):
+        super().__init__(
+            code="INVALID_SAMPLE_RATE",
+            message=message,
+            status_code=400,
+            details=details,
+        )
+
+
+class DurationTooShortError(AppError):
+    def __init__(self, message: str = "Audio duration shorter than minimum required 5.0 seconds.", details: dict[str, Any] | None = None):
+        super().__init__(
+            code="DURATION_TOO_SHORT",
+            message=message,
+            status_code=400,
+            details=details,
+        )
+
+
+class DurationTooLongError(AppError):
+    def __init__(self, message: str = "Audio duration exceeds maximum allowed 60.0 seconds.", details: dict[str, Any] | None = None):
+        super().__init__(
+            code="DURATION_TOO_LONG",
+            message=message,
+            status_code=400,
+            details=details,
+        )
+
+
+class SignalNotEcgError(AppError):
+    def __init__(self, message: str = "Audio does not appear to be an ECG recording.", details: dict[str, Any] | None = None):
+        super().__init__(
+            code="SIGNAL_NOT_ECG",
+            message=message,
+            status_code=422,
+            details=details,
+        )
+
+
 def app_error_handler(request: Request, exc: AppError) -> JSONResponse:
     """Format AppError into standard JSON error response."""
     return JSONResponse(

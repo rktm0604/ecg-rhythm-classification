@@ -222,3 +222,27 @@ class AnalyzeResponse(BaseModel):
     model_reliability: ModelReliabilityData
     sequence_summary: Optional[SequenceSummaryData] = None
 
+
+class EcgLikenessMetrics(BaseModel):
+    passed: bool
+    failed_checks: list[str]
+    band_energy_ratio: float
+    zero_crossing_rate: float
+    detected_peak_count: int
+    median_peak_interval_samples: Optional[float] = None
+    details: str
+
+
+class WavDecodeResponse(BaseModel):
+    valid: bool
+    filename: str
+    original_sample_rate: int
+    target_sample_rate: int
+    original_duration_seconds: float
+    channels: int
+    selected_channel: int
+    num_samples_original: int
+    num_samples_resampled: int
+    ecg_likeness: EcgLikenessMetrics
+    resampled_signal: list[float]
+
