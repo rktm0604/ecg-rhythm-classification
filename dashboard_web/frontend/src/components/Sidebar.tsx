@@ -6,6 +6,7 @@ import {
   Clock,
   Search,
   HeartPulse,
+  UploadCloud,
   BookOpen,
   X,
 } from 'lucide-react';
@@ -23,6 +24,7 @@ const VIEW_ICONS: Record<ViewKey, React.ReactNode> = {
   causal: <Clock size={18} />,
   predictions: <Search size={18} />,
   analyze: <HeartPulse size={18} />,
+  upload: <UploadCloud size={18} />,
   method: <BookOpen size={18} />,
 };
 

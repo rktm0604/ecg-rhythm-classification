@@ -4,6 +4,7 @@ export type ViewKey =
   | 'causal'
   | 'predictions'
   | 'analyze'
+  | 'upload'
   | 'method';
 
 export interface ViewConfig {
@@ -38,8 +39,13 @@ export const VIEWS: ViewConfig[] = [
   {
     key: 'analyze',
     label: 'Check a Heartbeat',
-    badge: 'New',
     description: 'Interactive beat analyzer with calibrated probabilities and 3-level risk categorization',
+  },
+  {
+    key: 'upload',
+    label: 'Upload ECG (WAV)',
+    badge: 'NEW',
+    description: '5-step pipeline: intake, spectral gate, R-peak editor, rhythm risk, and clinical guidance',
   },
   {
     key: 'method',
@@ -279,4 +285,92 @@ export interface AnalyzeResponse {
   model_reliability: ModelReliabilityData;
   sequence_summary?: SequenceSummaryData | null;
 }
+
+export interface EcgLikenessMetrics {
+  passed: boolean;
+  failed_checks: string[];
+  band_energy_ratio: number;
+  zero_crossing_rate: number;
+  detected_peak_count: number;
+  median_peak_interval_samples?: number | null;
+  details: string;
+}
+
+export interface WavDecodeResponse {
+  valid: boolean;
+  filename: string;
+  original_sample_rate: number;
+  target_sample_rate: number;
+  original_duration_seconds: number;
+  channels: number;
+  selected_channel: number;
+  num_samples_original: number;
+  num_samples_resampled: number;
+  ecg_likeness: EcgLikenessMetrics;
+  resampled_signal: number[];
+}
+
+export interface EcgBeatItem {
+  beat_index: number;
+  r_peak_sample: number;
+  time_seconds: number;
+  rr_prev: number;
+  rr_next?: number | null;
+  rr_local: number;
+  predicted_class: string;
+  probabilities: Record<string, number>;
+  confidence: number;
+  risk_score: number;
+  risk_level: string;
+  qrs_duration_ms?: number | null;
+  morphology_score?: number | null;
+  fwhm_ms?: number | null;
+}
+
+export interface RhythmSummary {
+  total_beats: number;
+  mean_hr_bpm: number;
+  min_hr_bpm: number;
+  max_hr_bpm: number;
+  class_counts: Record<string, number>;
+  burden_percentages: Record<string, number>;
+  max_risk_level: string;
+  max_risk_score: number;
+  pause_count: number;
+  duration_seconds: number;
+}
+
+export interface RecommendationResponse {
+  triage_tier: string;
+  title: string;
+  urgency_level: string;
+  primary_action: string;
+  recommended_timeframe: string;
+  clinical_rationale: string[];
+  technical_notes: string[];
+  symptom_escalation_applied: boolean;
+  symptoms_reported: string[];
+  disclaimer: string;
+}
+
+export interface EcgAnalyzeResponse {
+  filename: string;
+  duration_seconds: number;
+  sample_rate: number;
+  total_samples: number;
+  model_name: string;
+  timeline_mode: string;
+  rhythm_summary: RhythmSummary;
+  beats: EcgBeatItem[];
+  signal_samples: number[];
+  recommendation?: RecommendationResponse | null;
+}
+
+export interface DemoWavInfo {
+  id: string;
+  record: string;
+  label: string;
+  description: string;
+}
+
 

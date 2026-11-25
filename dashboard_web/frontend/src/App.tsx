@@ -8,6 +8,7 @@ import { ModelComparisonView } from './views/ModelComparisonView';
 import { OfflineVsCausalView } from './views/OfflineVsCausalView';
 import { TestPredictionsView } from './views/TestPredictionsView';
 import { CheckHeartbeatView } from './views/CheckHeartbeatView';
+import { UploadEcgView } from './views/UploadEcgView';
 import { MethodLimitationsView } from './views/MethodLimitationsView';
 import { ErrorBoundary } from './components/ErrorBoundary';
 
@@ -85,6 +86,11 @@ export const App: React.FC = () => {
           {activeView === 'analyze' && (
             <ErrorBoundary viewName="Check a Heartbeat">
               <CheckHeartbeatView />
+            </ErrorBoundary>
+          )}
+          {activeView === 'upload' && (
+            <ErrorBoundary viewName="Upload ECG (WAV)">
+              <UploadEcgView />
             </ErrorBoundary>
           )}
           {activeView === 'method' && (

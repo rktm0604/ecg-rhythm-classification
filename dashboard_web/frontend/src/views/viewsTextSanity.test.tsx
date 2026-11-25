@@ -5,6 +5,7 @@ import { ModelComparisonView } from './ModelComparisonView';
 import { OfflineVsCausalView } from './OfflineVsCausalView';
 import { TestPredictionsView } from './TestPredictionsView';
 import { CheckHeartbeatView } from './CheckHeartbeatView';
+import { UploadEcgView } from './UploadEcgView';
 import { MethodLimitationsView } from './MethodLimitationsView';
 
 // Mock ResizeObserver for recharts
@@ -246,6 +247,9 @@ beforeEach(() => {
     if (url.includes('/api/analyze')) {
       return Promise.resolve({ ok: true, json: async () => mockAnalyze } as Response);
     }
+    if (url.includes('/api/wav/demo/list')) {
+      return Promise.resolve({ ok: true, json: async () => [] } as Response);
+    }
     return Promise.resolve({ ok: true, json: async () => ({}) } as Response);
   }));
 });
@@ -257,6 +261,7 @@ describe('CR-04, CR-05, CR-19: DOM Text Sanity across all Views', () => {
     { name: 'OfflineVsCausalView', component: <OfflineVsCausalView /> },
     { name: 'TestPredictionsView', component: <TestPredictionsView /> },
     { name: 'CheckHeartbeatView', component: <CheckHeartbeatView /> },
+    { name: 'UploadEcgView', component: <UploadEcgView /> },
     { name: 'MethodLimitationsView', component: <MethodLimitationsView /> },
   ];
 

@@ -311,15 +311,16 @@ describe('App Shell, Navigation, and Disclaimer Tests', () => {
     });
   });
 
-  it('renders all 6 views in navigation and allows switching views', async () => {
+  it('renders all 7 views in navigation and allows switching views', async () => {
     render(<App />);
 
-    // Check all 6 view buttons are present
+    // Check all 7 view buttons are present
     const overviewBtn = screen.getByRole('button', { name: /overview/i });
     const modelsBtn = screen.getByRole('button', { name: /model comparison/i });
     const causalBtn = screen.getByRole('button', { name: /offline vs causal/i });
     const predictionsBtn = screen.getByRole('button', { name: /test predictions/i });
     const analyzeBtn = screen.getByRole('button', { name: /check a heartbeat/i });
+    const uploadBtn = screen.getByRole('button', { name: /upload ecg \(wav\)/i });
     const methodBtn = screen.getByRole('button', { name: /method & limitations/i });
 
     expect(overviewBtn).toBeInTheDocument();
@@ -327,6 +328,7 @@ describe('App Shell, Navigation, and Disclaimer Tests', () => {
     expect(causalBtn).toBeInTheDocument();
     expect(predictionsBtn).toBeInTheDocument();
     expect(analyzeBtn).toBeInTheDocument();
+    expect(uploadBtn).toBeInTheDocument();
     expect(methodBtn).toBeInTheDocument();
 
     // Default view is Overview
@@ -343,6 +345,10 @@ describe('App Shell, Navigation, and Disclaimer Tests', () => {
     // Switch to Check a Heartbeat
     fireEvent.click(analyzeBtn);
     expect(screen.getByRole('heading', { level: 2, name: 'Check a Heartbeat' })).toBeInTheDocument();
+
+    // Switch to Upload ECG (WAV)
+    fireEvent.click(uploadBtn);
+    expect(screen.getByRole('heading', { level: 2, name: /upload ecg \(wav\) pipeline/i })).toBeInTheDocument();
 
     // Switch to Offline vs Causal
     fireEvent.click(causalBtn);
