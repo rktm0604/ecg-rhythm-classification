@@ -671,3 +671,305 @@
     order: -1;
   }
 }
+
+/* =========================================================
+   R3-6 Step 4 Dashboard, Beat Strip, Step 5 Ladder & A4 Print
+   ========================================================= */
+
+.verdict-dashboard-card {
+  background-color: var(--color-bg);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  padding: var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.verdict-card-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.verdict-highest-beat {
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+}
+
+.verdict-card-summary {
+  margin: 0;
+  font-size: var(--font-size-sm);
+  color: var(--color-text);
+  line-height: 1.5;
+}
+
+.verdict-meta-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+}
+
+.step4-metrics-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: var(--space-3);
+}
+
+.class-mix-card {
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-default);
+  padding: var(--space-3) var(--space-4);
+}
+
+.class-mix-bar {
+  display: flex;
+  height: 12px;
+  border-radius: var(--radius-full);
+  overflow: hidden;
+  background-color: var(--color-surface-alt);
+}
+
+.class-mix-seg.seg-n { background-color: var(--color-class-n); }
+.class-mix-seg.seg-s { background-color: var(--color-class-s); }
+.class-mix-seg.seg-v { background-color: var(--color-class-v); }
+.class-mix-seg.seg-f { background-color: var(--color-class-f); }
+.class-mix-seg.seg-q { background-color: var(--color-class-q); }
+
+.tachogram-card {
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-default);
+  padding: var(--space-3) var(--space-4);
+}
+
+.tachogram-svg {
+  width: 100%;
+  height: 110px;
+  display: block;
+}
+
+.beat-strip-wrapper {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.beat-strip-scroll {
+  flex: 1;
+  display: flex;
+  gap: var(--space-2);
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  padding: 4px 2px;
+}
+
+.beat-strip-scroll > * {
+  scroll-snap-align: start;
+}
+
+.beat-strip-arrow {
+  min-width: 36px;
+  min-height: 96px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  color: var(--color-text);
+}
+
+.beat-strip-arrow:hover {
+  background-color: var(--color-surface-alt);
+}
+
+.beat-table-panel {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-default);
+  overflow: hidden;
+  background-color: var(--color-surface);
+}
+
+.beat-table-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  background-color: var(--color-bg);
+  border-bottom: 1px solid var(--color-border);
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+}
+
+.beat-table-filters select {
+  padding: 3px 6px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background-color: var(--color-surface);
+}
+
+.drawer-kv-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 6px;
+  background-color: var(--color-bg);
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  font-size: var(--font-size-xs);
+}
+
+/* Step 5 5-Segment Ladder & Symptom Fieldset */
+.ladder-container {
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-default);
+  padding: var(--space-4);
+  margin-bottom: var(--space-4);
+}
+
+.ladder-segments {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 6px;
+}
+
+.ladder-segment {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.ladder-segment-bar {
+  height: 8px;
+  border-radius: var(--radius-full);
+  background-color: var(--color-surface-alt);
+}
+
+.ladder-segment.is-passed .ladder-segment-bar {
+  background-color: rgba(31, 95, 91, 0.35);
+}
+
+.ladder-segment.is-active .ladder-segment-bar {
+  background-color: var(--color-primary);
+}
+
+.ladder-segment.is-urgent .ladder-segment-bar {
+  background-color: var(--color-error);
+}
+
+.ladder-segment-label {
+  font-size: 10px;
+  color: var(--color-text-muted);
+  line-height: 1.25;
+}
+
+.ladder-segment.is-active .ladder-segment-label {
+  font-weight: 700;
+  color: var(--color-text);
+}
+
+.symptom-checklist-fieldset {
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-default);
+  padding: var(--space-4);
+  margin: 0 0 var(--space-4) 0;
+}
+
+.symptom-checklist-legend {
+  font-size: var(--font-size-sm);
+  font-weight: 700;
+  padding: 0 6px;
+}
+
+.symptom-tap-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: var(--tap-min);
+  padding: 4px 6px;
+  font-size: var(--font-size-sm);
+  cursor: pointer;
+  border-radius: var(--radius-sm);
+}
+
+.symptom-tap-row:hover {
+  background-color: var(--accent-weak);
+}
+
+@media (max-width: 640px) {
+  .beat-strip-wrapper {
+    flex-direction: column;
+  }
+  .beat-strip-arrow {
+    display: none;
+  }
+  .beat-strip-scroll {
+    flex-direction: column;
+    width: 100%;
+    overflow-x: visible;
+  }
+  .beat-strip-scroll > * {
+    width: 100%;
+    height: auto;
+  }
+  .ladder-segments {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* =========================================================
+   A4 Print Stylesheet (Section 3.6)
+   ========================================================= */
+@media print {
+  @page {
+    size: A4;
+    margin: 16mm;
+  }
+
+  .sidebar,
+  .topbar,
+  .shared-stepper,
+  .session-summary-rail,
+  .no-print,
+  .ecg-viewer-toolbar,
+  .ecg-minimap-container {
+    display: none !important;
+  }
+
+  body,
+  .app-container,
+  .main-content-wrapper,
+  .main-content,
+  .upload-view-container {
+    background: #FFFFFF !important;
+    color: #000000 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    width: 100% !important;
+    max-width: none !important;
+  }
+
+  .upload-two-col-layout {
+    display: block !important;
+  }
+
+  .upload-card {
+    border: none !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+  }
+
+  .recommendation-card,
+  .print-disclaimer-box {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+}

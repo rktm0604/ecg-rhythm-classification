@@ -367,6 +367,7 @@ export interface RhythmSummary {
   max_risk_score: number;
   pause_count: number;
   duration_seconds: number;
+  recording_quality?: number;
 }
 
 export interface LadderStep {

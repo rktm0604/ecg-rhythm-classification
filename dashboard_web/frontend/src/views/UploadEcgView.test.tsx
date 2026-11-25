@@ -297,9 +297,19 @@ describe('UploadEcgView Component Tests', () => {
     expect(screen.getByText(/Based on 2 peaks \(0 edited\)/i)).toBeInTheDocument();
     expect(screen.getByText(/73\.2 BPM/i)).toBeInTheDocument();
 
-    // 6. Click Next: Review Guidance -> Step 5
-    const nextGuidanceBtn = screen.getByRole('button', { name: /Next: Review Guidance/i });
-    fireEvent.click(nextGuidanceBtn);
+    // Open Beat Drawer from BeatCard & toggle Table View
+    const beat1Card = screen.getByRole('button', { name: /Beat 1 at 0\.82s/i });
+    fireEvent.click(beat1Card);
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    fireEvent.keyDown(window, { key: 'Escape' });
+
+    const tableToggle = screen.getByRole('button', { name: /^Table$/i });
+    fireEvent.click(tableToggle);
+    expect(screen.getByRole('button', { name: /Export CSV/i })).toBeInTheDocument();
+
+    // 6. Click Next steps -> Step 5
+    const nextGuidanceBtns = screen.getAllByRole('button', { name: /Next steps/i });
+    fireEvent.click(nextGuidanceBtns[nextGuidanceBtns.length - 1]);
     expect(screen.getByText(/Step 5: Review.*Guidance/i)).toBeInTheDocument();
     expect(screen.getByText(/Step 1: Keep your report/i)).toBeInTheDocument();
   });
