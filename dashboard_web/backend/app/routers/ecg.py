@@ -7,7 +7,7 @@ risk evaluations, and recording-wide rhythm summaries.
 """
 
 import math
-from typing import Literal
+from typing import Literal, Optional
 from fastapi import APIRouter, File, Form, HTTPException, UploadFile
 import numpy as np
 
@@ -41,13 +41,22 @@ async def analyze_ecg_recording(
     file: UploadFile = File(...),
     model: Literal["Random Forest", "1D-CNN"] = Form("Random Forest"),
     timeline_mode: Literal["phase2_offline", "phase4_causal"] = Form("phase2_offline"),
+    channel: int = Form(0),
+    invert_polarity: bool = Form(False),
+    fs_override: Optional[int] = Form(None),
 ):
     """Stateless multi-beat analysis of an uploaded ECG recording in WAV format."""
     file_bytes = await file.read()
     filename = file.filename or "recording.wav"
 
     # 1. Decode & Validate WAV, Resample to 360 Hz & Gate on ECG-likeness
-    decoded = validate_and_decode_wav(file_bytes, filename)
+    decoded = validate_and_decode_wav(
+        file_bytes,
+        filename,
+        channel=channel,
+        invert_polarity=invert_polarity,
+        fs_override=fs_override,
+    )
     signal_arr = np.asarray(
         decoded.get("resampled_signal_array", decoded["resampled_signal"]),
         dtype=np.float32,

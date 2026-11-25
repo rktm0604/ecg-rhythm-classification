@@ -230,6 +230,8 @@ class EcgLikenessMetrics(BaseModel):
     zero_crossing_rate: float
     detected_peak_count: int
     median_peak_interval_samples: Optional[float] = None
+    flatline_fraction: float = 0.0
+    clipping_fraction: float = 0.0
     details: str
 
 
@@ -237,10 +239,14 @@ class WavDecodeResponse(BaseModel):
     valid: bool
     filename: str
     original_sample_rate: int
+    header_sample_rate: Optional[int] = None
     target_sample_rate: int
     original_duration_seconds: float
     channels: int
     selected_channel: int
+    bit_depth: int = 16
+    polarity_inverted: bool = False
+    suggested_invert_polarity: bool = False
     num_samples_original: int
     num_samples_resampled: int
     ecg_likeness: EcgLikenessMetrics

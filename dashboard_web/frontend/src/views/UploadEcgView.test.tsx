@@ -6,14 +6,14 @@ const mockDemoList = [
   {
     id: 'normal_100',
     record: '100',
-    label: 'Demo: Record 100 - Normal Sinus Rhythm (10s)',
-    description: 'Clean normal sinus rhythm from Record 100',
+    label: 'Demo: MIT-BIH Record 100 (10s excerpt)',
+    description: '10-second single-lead excerpt from MIT-BIH Record 100.',
   },
   {
     id: 'arrhythmia_200',
     record: '200',
-    label: 'Demo: Record 200 - Ventricular Ectopy (10s)',
-    description: 'Ventricular arrhythmia from Record 200',
+    label: 'Demo: MIT-BIH Record 200 (10s excerpt)',
+    description: '10-second single-lead excerpt from MIT-BIH Record 200.',
   },
 ];
 
@@ -177,9 +177,32 @@ const mockEscalatedRecommendation = {
 
 describe('UploadEcgView Component Tests', () => {
   beforeEach(() => {
+    HTMLCanvasElement.prototype.getContext = vi.fn(() => ({
+      fillRect: vi.fn(),
+      clearRect: vi.fn(),
+      beginPath: vi.fn(),
+      moveTo: vi.fn(),
+      lineTo: vi.fn(),
+      stroke: vi.fn(),
+      strokeRect: vi.fn(),
+      fillText: vi.fn(),
+      scale: vi.fn(),
+    })) as any;
+
     vi.stubGlobal(
       'fetch',
       vi.fn((url: string) => {
+        if (url.includes('/api/phase2/summary')) {
+          return Promise.resolve({
+            ok: true,
+            json: async () => ({
+              comparisons: [
+                { split: 'DS2 final test', model: 'Random Forest', macro_f1: 0.3860 },
+                { split: 'DS2 final test', model: '1D-CNN', macro_f1: 0.2855 },
+              ],
+            }),
+          });
+        }
         if (url.includes('/api/wav/demo/list')) {
           return Promise.resolve({
             ok: true,
@@ -224,44 +247,46 @@ describe('UploadEcgView Component Tests', () => {
     render(<UploadEcgView />);
 
     expect(screen.getByRole('heading', { level: 2, name: /upload ecg \(wav\) pipeline/i })).toBeInTheDocument();
-    expect(screen.getByText(/Step 1: Select or Upload ECG Audio Recording/i)).toBeInTheDocument();
-    expect(screen.getByText(/Click to select or drag and drop a WAV file/i)).toBeInTheDocument();
+    expect(screen.getByText(/Step 1: Add file/i)).toBeInTheDocument();
+    expect(screen.getByText(/Drag and drop a/i)).toBeInTheDocument();
 
-    // Check demo chips loaded
+    // Check demo chips loaded with non-diagnostic labels
     await waitFor(() => {
-      expect(screen.getByText(/▶ Demo: Record 100 - Normal Sinus Rhythm/i)).toBeInTheDocument();
+      expect(screen.getByText(/▶ Demo: MIT-BIH Record 100/i)).toBeInTheDocument();
     });
 
-    expect(screen.getByLabelText(/Inference Model/i)).toBeInTheDocument();
-    expect(screen.getByLabelText(/Timeline Mode/i)).toBeInTheDocument();
+    expect(screen.getByRole('radiogroup', { name: /Inference Model/i })).toBeInTheDocument();
+    expect(screen.getByRole('radiogroup', { name: /Experiment Mode/i })).toBeInTheDocument();
   });
 
   it('allows selecting a demo recording and running full 5-step analysis', async () => {
     render(<UploadEcgView />);
 
     // 1. Click demo chip
-    const demoBtn = await screen.findByText(/▶ Demo: Record 100 - Normal Sinus Rhythm/i);
+    const demoBtn = await screen.findByText(/▶ Demo: MIT-BIH Record 100/i);
     fireEvent.click(demoBtn);
 
-    // Wait for demo file to be selected
+    // Wait for demo file to be selected in FileChip
     await waitFor(() => {
-      expect(screen.getByText(/normal_100\.wav/i)).toBeInTheDocument();
+      expect(screen.getAllByText(/normal_100\.wav/i).length).toBeGreaterThan(0);
     });
 
-    // 2. Click Decode & Analyze ECG
-    const analyzeBtn = screen.getByRole('button', { name: /Decode & Analyze ECG/i });
+    // 2. Click Check signal (StepFooter button, not stepper)
+    const analyzeBtns = screen.getAllByRole('button', { name: /Check signal/i });
+    const analyzeBtn = analyzeBtns[analyzeBtns.length - 1];
     fireEvent.click(analyzeBtn);
 
-    // 3. Advances to Step 2: Signal Quality
+    // 3. Advances to Step 2: Check signal
     await waitFor(() => {
-      expect(screen.getByText(/Step 2: Signal Quality & Heuristic ECG-Likeness Verification/i)).toBeInTheDocument();
+      expect(screen.getByText(/Step 2: Check signal/i)).toBeInTheDocument();
     });
+    expect(screen.getByText(/This looks like an ECG/i)).toBeInTheDocument();
     expect(screen.getByText(/91\.4%/i)).toBeInTheDocument(); // Band energy ratio
     expect(screen.getByText(/0\.064/i)).toBeInTheDocument(); // ZCR
 
-    // 4. Click Next: Review R-Peaks -> Step 3
-    const nextRPeakBtn = screen.getByRole('button', { name: /Next: Review R-Peaks/i });
-    fireEvent.click(nextRPeakBtn);
+    // 4. Click Review R-peaks -> Step 3
+    const rPeakBtns = screen.getAllByRole('button', { name: /Review R-peaks/i });
+    fireEvent.click(rPeakBtns[rPeakBtns.length - 1]);
     expect(screen.getByText(/Step 3: Pan-Tompkins R-Peak Review & Manual Editor/i)).toBeInTheDocument();
     expect(screen.getByText(/Reset to Auto-Detected/i)).toBeInTheDocument();
 
@@ -282,15 +307,16 @@ describe('UploadEcgView Component Tests', () => {
     render(<UploadEcgView />);
 
     // Fast-forward to step 5 by analyzing demo
-    const demoBtn = await screen.findByText(/▶ Demo: Record 100 - Normal Sinus Rhythm/i);
+    const demoBtn = await screen.findByText(/▶ Demo: MIT-BIH Record 100/i);
     fireEvent.click(demoBtn);
-    await waitFor(() => expect(screen.getByText(/normal_100\.wav/i)).toBeInTheDocument());
+    await waitFor(() => expect(screen.getAllByText(/normal_100\.wav/i).length).toBeGreaterThan(0));
 
-    fireEvent.click(screen.getByRole('button', { name: /Decode & Analyze ECG/i }));
-    await waitFor(() => expect(screen.getByText(/Step 2:/i)).toBeInTheDocument());
+    const checkBtns1 = screen.getAllByRole('button', { name: /Check signal/i });
+    fireEvent.click(checkBtns1[checkBtns1.length - 1]);
+    await waitFor(() => expect(screen.getByText(/Step 2: Check signal/i)).toBeInTheDocument());
 
     // Jump to step 5 directly using stepper nav
-    const step5NavBtn = screen.getByRole('button', { name: /5\. Guidance/i });
+    const step5NavBtn = screen.getByRole('button', { name: /Next steps/i });
     fireEvent.click(step5NavBtn);
     expect(screen.getByText(/Step 5: Review Screening Guidance/i)).toBeInTheDocument();
 
@@ -314,14 +340,15 @@ describe('UploadEcgView Component Tests', () => {
     const printSpy = vi.spyOn(window, 'print').mockImplementation(() => {});
 
     render(<UploadEcgView />);
-    const demoBtn = await screen.findByText(/▶ Demo: Record 100 - Normal Sinus Rhythm/i);
+    const demoBtn = await screen.findByText(/▶ Demo: MIT-BIH Record 100/i);
     fireEvent.click(demoBtn);
-    await waitFor(() => expect(screen.getByText(/normal_100\.wav/i)).toBeInTheDocument());
+    await waitFor(() => expect(screen.getAllByText(/normal_100\.wav/i).length).toBeGreaterThan(0));
 
-    fireEvent.click(screen.getByRole('button', { name: /Decode & Analyze ECG/i }));
-    await waitFor(() => expect(screen.getByText(/Step 2:/i)).toBeInTheDocument());
+    const checkBtns1 = screen.getAllByRole('button', { name: /Check signal/i });
+    fireEvent.click(checkBtns1[checkBtns1.length - 1]);
+    await waitFor(() => expect(screen.getByText(/Step 2: Check signal/i)).toBeInTheDocument());
 
-    const step5NavBtn = screen.getByRole('button', { name: /5\. Guidance/i });
+    const step5NavBtn = screen.getByRole('button', { name: /Next steps/i });
     fireEvent.click(step5NavBtn);
 
     const printBtn = screen.getByRole('button', { name: /Print \/ Save PDF/i });
@@ -329,9 +356,9 @@ describe('UploadEcgView Component Tests', () => {
     expect(printSpy).toHaveBeenCalled();
   });
 
-  it('rejects files larger than 10 MB client-side', () => {
+  it('rejects files larger than 10 MB client-side', async () => {
     render(<UploadEcgView />);
-    const fileInput = screen.getByLabelText(/Upload WAV File/i);
+    const fileInput = screen.getByLabelText(/Upload WAV ECG file/i);
 
     // Create 11 MB dummy file
     const largeFile = new File(['x'.repeat(11 * 1024 * 1024)], 'large_recording.wav', {
@@ -339,6 +366,8 @@ describe('UploadEcgView Component Tests', () => {
     });
 
     fireEvent.change(fileInput, { target: { files: [largeFile] } });
-    expect(screen.getByText(/Selected file exceeds maximum allowed size of 10 MB/i)).toBeInTheDocument();
+    await waitFor(() => {
+      expect(screen.getByText(/exceeds maximum 10 MB limit/i)).toBeInTheDocument();
+    });
   });
 });

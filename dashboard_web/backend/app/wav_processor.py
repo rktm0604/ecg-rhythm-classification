@@ -110,6 +110,14 @@ def evaluate_ecg_likeness(sig: np.ndarray, fs: float = float(TARGET_SAMPLE_RATE)
 
     passed = len(failed_checks) == 0
 
+    # Flatline and clipping fractions for Step 2 gauges
+    diffs = np.abs(np.diff(sig)) if n > 1 else np.array([0.0])
+    flatline_fraction = float(np.mean(diffs < 1e-6)) if len(diffs) > 0 else 0.0
+    max_abs = float(np.max(np.abs(sig))) if n > 0 else 0.0
+    clipping_fraction = (
+        float(np.mean(np.abs(sig) >= 0.99 * max_abs)) if max_abs >= 0.95 else 0.0
+    )
+
     return {
         "passed": passed,
         "failed_checks": failed_checks,
@@ -117,6 +125,8 @@ def evaluate_ecg_likeness(sig: np.ndarray, fs: float = float(TARGET_SAMPLE_RATE)
         "zero_crossing_rate": zcr,
         "detected_peak_count": peak_count,
         "median_peak_interval_samples": median_interval,
+        "flatline_fraction": round(flatline_fraction, 4),
+        "clipping_fraction": round(clipping_fraction, 4),
         "details": "Signal passed heuristic ECG-likeness validation." if passed else "Signal failed ECG-likeness validation.",
     }
 
@@ -143,10 +153,26 @@ def resample_to_360(sig: np.ndarray, orig_fs: int) -> np.ndarray:
     return resampled.astype(np.float64)
 
 
+def _parse_bit_depth(subtype: str) -> int:
+    mapping = {
+        "PCM_U8": 8,
+        "PCM_S8": 8,
+        "PCM_16": 16,
+        "PCM_24": 24,
+        "PCM_32": 32,
+        "FLOAT": 32,
+        "DOUBLE": 64,
+    }
+    return mapping.get(subtype, 16)
+
+
 def validate_and_decode_wav(
     file_bytes: bytes,
     filename: str = "uploaded.wav",
     max_size_bytes: int = MAX_FILE_SIZE_BYTES,
+    channel: int = 0,
+    invert_polarity: bool = False,
+    fs_override: int | None = None,
 ) -> dict[str, Any]:
     """Stateless decoding, validation, and resampling of uploaded WAV audio bytes."""
     # 1. Size Check
@@ -158,7 +184,9 @@ def validate_and_decode_wav(
 
     # 2. Decode WAV Header & Payload
     try:
-        data, orig_fs = sf.read(io.BytesIO(file_bytes), always_2d=True)
+        info = sf.info(io.BytesIO(file_bytes))
+        bit_depth = _parse_bit_depth(info.subtype)
+        data, header_fs = sf.read(io.BytesIO(file_bytes), always_2d=True)
     except Exception as exc:
         raise InvalidWavHeaderError(
             f"Could not read audio file '{filename}'. Ensure it is a valid WAV recording: {exc}",
@@ -169,8 +197,22 @@ def validate_and_decode_wav(
     if channels < 1:
         raise InvalidWavHeaderError("WAV file contains no audio channels.")
 
-    # Single-lead selection: channel 0
-    raw_signal = data[:, 0]
+    if channel < 0 or channel >= channels:
+        raise InvalidWavHeaderError(
+            f"Requested channel {channel} is out of range (file has {channels} channel(s))."
+        )
+
+    raw_signal = data[:, channel].astype(np.float64)
+    orig_fs = int(fs_override) if fs_override is not None else int(header_fs)
+
+    # Polarity auto-suggestion on raw signal before user inversion
+    centered_raw = raw_signal - np.mean(raw_signal)
+    pos_max = float(np.max(centered_raw)) if len(centered_raw) > 0 else 0.0
+    neg_max = float(np.abs(np.min(centered_raw))) if len(centered_raw) > 0 else 0.0
+    suggested_invert = bool(neg_max > 1.3 * pos_max and neg_max > 1e-4)
+
+    if invert_polarity:
+        raw_signal = -raw_signal
 
     # 3. Sample Rate Validation
     if orig_fs < MIN_SAMPLE_RATE or orig_fs > MAX_SAMPLE_RATE:
@@ -204,17 +246,32 @@ def validate_and_decode_wav(
         failed_summary = "; ".join(ecg_likeness["failed_checks"])
         raise SignalNotEcgError(
             f"Audio does not appear to be an ECG recording. Failed checks: {failed_summary}.",
-            details=ecg_likeness,
+            details={
+                **ecg_likeness,
+                "original_sample_rate": orig_fs,
+                "header_sample_rate": int(header_fs),
+                "channels": channels,
+                "selected_channel": channel,
+                "bit_depth": bit_depth,
+                "original_duration_seconds": round(duration_sec, 3),
+                "num_samples_original": num_samples_orig,
+                "polarity_inverted": invert_polarity,
+                "suggested_invert_polarity": suggested_invert,
+            },
         )
 
     return {
         "valid": True,
         "filename": filename,
         "original_sample_rate": orig_fs,
+        "header_sample_rate": int(header_fs),
         "target_sample_rate": TARGET_SAMPLE_RATE,
         "original_duration_seconds": round(duration_sec, 3),
         "channels": channels,
-        "selected_channel": 0,
+        "selected_channel": channel,
+        "bit_depth": bit_depth,
+        "polarity_inverted": invert_polarity,
+        "suggested_invert_polarity": suggested_invert,
         "num_samples_original": num_samples_orig,
         "num_samples_resampled": num_samples_resampled,
         "ecg_likeness": ecg_likeness,

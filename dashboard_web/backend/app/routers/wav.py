@@ -1,6 +1,7 @@
 import io
 import wave
-from fastapi import APIRouter, File, HTTPException, Response, UploadFile
+from typing import Optional
+from fastapi import APIRouter, File, Form, HTTPException, Response, UploadFile
 import numpy as np
 
 import pipeline
@@ -13,30 +14,41 @@ DEMO_RECORDS = {
     "normal_100": {
         "id": "normal_100",
         "record": "100",
-        "label": "Demo: Record 100 - Normal Sinus Rhythm (10s)",
-        "description": "Clean normal sinus rhythm from MIT-BIH Record 100.",
+        "label": "Demo: MIT-BIH Record 100 (10s excerpt)",
+        "description": "10-second single-lead excerpt from MIT-BIH Record 100.",
     },
     "arrhythmia_200": {
         "id": "arrhythmia_200",
         "record": "200",
-        "label": "Demo: Record 200 - Ventricular Ectopy (10s)",
-        "description": "Ventricular arrhythmia with frequent PVCs from MIT-BIH Record 200.",
+        "label": "Demo: MIT-BIH Record 200 (10s excerpt)",
+        "description": "10-second single-lead excerpt from MIT-BIH Record 200.",
     },
     "tricky_213": {
         "id": "tricky_213",
         "record": "213",
-        "label": "Demo: Record 213 - High-Rate Mixed Rhythm (10s)",
-        "description": "High heart rate rhythm with fusion and supraventricular ectopy from Record 213.",
+        "label": "Demo: MIT-BIH Record 213 (10s excerpt)",
+        "description": "10-second single-lead excerpt from MIT-BIH Record 213.",
     },
 }
 
 
 @router.post("/decode", response_model=WavDecodeResponse)
-async def decode_wav(file: UploadFile = File(...)):
+async def decode_wav(
+    file: UploadFile = File(...),
+    channel: int = Form(0),
+    invert_polarity: bool = Form(False),
+    fs_override: Optional[int] = Form(None),
+):
     """Stateless endpoint to decode, validate duration (5-60s), resample to 360 Hz, and evaluate ECG likeness."""
     content = await file.read()
     filename = file.filename or "uploaded.wav"
-    result = validate_and_decode_wav(content, filename=filename)
+    result = validate_and_decode_wav(
+        content,
+        filename=filename,
+        channel=channel,
+        invert_polarity=invert_polarity,
+        fs_override=fs_override,
+    )
     return result
 
 

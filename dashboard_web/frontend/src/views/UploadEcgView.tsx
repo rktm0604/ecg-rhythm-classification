@@ -1,25 +1,38 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   UploadCloud,
   AlertTriangle,
-  Play,
   RotateCcw,
   Printer,
   Download,
   ChevronRight,
   ChevronLeft,
-  FileAudio,
   ShieldAlert,
   Info,
+  Lock,
 } from 'lucide-react';
 import {
   EcgAnalyzeResponse,
   EcgBeatItem,
+  EcgLikenessMetrics,
   DemoWavInfo,
   RecommendationResponse,
   WavDecodeResponse,
 } from '../types';
 import { fmt } from '../utils/formatters';
+import { parseWavHeader, WavHeaderMetadata } from '../utils/wavParser';
+import {
+  Stepper,
+  DropZone,
+  DropZoneState,
+  FileChip,
+  RadioCardGroup,
+  Gauge,
+  InlineAlert,
+  Accordion,
+  EcgViewer,
+  StepFooter,
+} from '../components/shared';
 import './UploadEcgView.css';
 
 export interface UploadEcgViewProps {
@@ -36,9 +49,21 @@ export const UploadEcgView: React.FC<UploadEcgViewProps> = ({ onOpenBeatInCheckH
 
   // File and Demo states
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [wavHeader, setWavHeader] = useState<WavHeaderMetadata | null>(null);
+  const [dropZoneState, setDropZoneState] = useState<DropZoneState>('idle');
+  const [dropZoneError, setDropZoneError] = useState<string | undefined>(undefined);
   const [demoList, setDemoList] = useState<DemoWavInfo[]>([]);
+  const [modelF1s, setModelF1s] = useState<{ rf?: number; cnn?: number }>({});
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  // Signal Controls (Step 2)
+  const [selectedChannel, setSelectedChannel] = useState<number>(0);
+  const [invertPolarity, setInvertPolarity] = useState<boolean>(false);
+  const [fsOverride, setFsOverride] = useState<number | null>(null);
+  const [gateFailedDetails, setGateFailedDetails] = useState<
+    (EcgLikenessMetrics & Record<string, any>) | null
+  >(null);
 
   // Analysis result states
   const [decodeData, setDecodeData] = useState<WavDecodeResponse | null>(null);
@@ -58,9 +83,7 @@ export const UploadEcgView: React.FC<UploadEcgViewProps> = ({ onOpenBeatInCheckH
   const [isUpdatingRec, setIsUpdatingRec] = useState<boolean>(false);
   const [recError, setRecError] = useState<string | null>(null);
 
-  const fileInputRef = useRef<HTMLInputElement>(null);
-
-  // Fetch demo recordings list on mount
+  // Fetch demo recordings list & phase 2 macro-F1 metrics on mount
   useEffect(() => {
     fetch('/api/wav/demo/list')
       .then((res) => (res.ok ? res.json() : []))
@@ -72,25 +95,69 @@ export const UploadEcgView: React.FC<UploadEcgViewProps> = ({ onOpenBeatInCheckH
         }
       })
       .catch(() => setDemoList([]));
+
+    fetch('/api/phase2/summary')
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (data && Array.isArray(data.comparisons)) {
+          const rf = data.comparisons.find(
+            (c: any) => c.split === 'DS2 final test' && c.model === 'Random Forest'
+          );
+          const cnn = data.comparisons.find(
+            (c: any) => c.split === 'DS2 final test' && c.model === '1D-CNN'
+          );
+          setModelF1s({
+            rf: rf ? Number(rf.macro_f1) : undefined,
+            cnn: cnn ? Number(cnn.macro_f1) : undefined,
+          });
+        }
+      })
+      .catch(() => {});
   }, []);
 
-  // Handle local file selection
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (e.target.files && e.target.files.length > 0) {
-      const file = e.target.files[0];
-      if (file.size > 10 * 1024 * 1024) {
-        setErrorMsg('Selected file exceeds maximum allowed size of 10 MB.');
-        return;
-      }
-      setSelectedFile(file);
-      setErrorMsg(null);
+  // Client-side RIFF WAV header parsing on file selection
+  const handleFileSelected = async (file: File) => {
+    setDropZoneState('reading');
+    setDropZoneError(undefined);
+    setErrorMsg(null);
+    setGateFailedDetails(null);
+
+    const meta = await parseWavHeader(file);
+    if (!meta.valid) {
+      setSelectedFile(null);
+      setWavHeader(null);
+      setDropZoneState('invalid');
+      setDropZoneError(meta.error || 'Invalid WAV file');
+      return;
     }
+
+    setSelectedFile(file);
+    setWavHeader(meta);
+    setDropZoneState('selected');
+    setSelectedChannel(0);
+    setInvertPolarity(false);
+    setFsOverride(null);
+    setDecodeData(null);
+    setAnalyzeData(null);
+  };
+
+  const handleRemoveFile = () => {
+    setSelectedFile(null);
+    setWavHeader(null);
+    setDropZoneState('idle');
+    setDropZoneError(undefined);
+    setDecodeData(null);
+    setAnalyzeData(null);
+    setGateFailedDetails(null);
+    setErrorMsg(null);
   };
 
   // Load a demo recording from the server
   const handleSelectDemo = async (demoId: string) => {
     setIsLoading(true);
+    setDropZoneState('reading');
     setErrorMsg(null);
+    setGateFailedDetails(null);
     try {
       const res = await fetch(`/api/wav/demo/${demoId}`);
       if (!res.ok) {
@@ -98,29 +165,59 @@ export const UploadEcgView: React.FC<UploadEcgViewProps> = ({ onOpenBeatInCheckH
       }
       const blob = await res.blob();
       const demoFile = new File([blob], `${demoId}.wav`, { type: 'audio/wav' });
+      const meta = await parseWavHeader(demoFile);
       setSelectedFile(demoFile);
+      setWavHeader(meta.valid ? meta : {
+        valid: true,
+        filename: demoFile.name,
+        sizeBytes: demoFile.size,
+        sampleRate: 360,
+        channels: 1,
+        bitDepth: 16,
+        durationSec: 10.0,
+      });
+      setDropZoneState('selected');
+      setSelectedChannel(0);
+      setInvertPolarity(false);
+      setFsOverride(null);
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : 'Error loading demo audio';
       setErrorMsg(message);
+      setDropZoneState('invalid');
+      setDropZoneError(message);
     } finally {
       setIsLoading(false);
     }
   };
 
-  // Run initial intake & analysis
-  const handleAnalyzeFile = async () => {
+  // Run initial intake & analysis (optionally with updated Step 2 controls)
+  const handleAnalyzeFile = async (overrides?: {
+    channel?: number;
+    invert?: boolean;
+    fs?: number | null;
+  }) => {
     if (!selectedFile) {
       setErrorMsg('Please select a WAV file or click a demo sample first.');
       return;
     }
 
+    const ch = overrides?.channel !== undefined ? overrides.channel : selectedChannel;
+    const inv = overrides?.invert !== undefined ? overrides.invert : invertPolarity;
+    const fsOv = overrides?.fs !== undefined ? overrides.fs : fsOverride;
+
     setIsLoading(true);
     setErrorMsg(null);
+    setGateFailedDetails(null);
 
     const formData = new FormData();
     formData.append('file', selectedFile);
     formData.append('model', model);
     formData.append('timeline_mode', timelineMode);
+    formData.append('channel', String(ch));
+    formData.append('invert_polarity', String(inv));
+    if (fsOv !== null && fsOv > 0) {
+      formData.append('fs_override', String(fsOv));
+    }
 
     try {
       // 1. Decode & Verify ECG likeness
@@ -131,6 +228,31 @@ export const UploadEcgView: React.FC<UploadEcgViewProps> = ({ onOpenBeatInCheckH
 
       const decodeJson = await decodeRes.json();
       if (!decodeRes.ok) {
+        const errCode = decodeJson.error?.code;
+        const errDetails = decodeJson.error?.details;
+        if (errCode === 'SIGNAL_NOT_ECG' && errDetails) {
+          setGateFailedDetails(errDetails);
+          setDecodeData({
+            valid: false,
+            filename: selectedFile.name,
+            original_sample_rate: errDetails.original_sample_rate || wavHeader?.sampleRate || 360,
+            header_sample_rate: errDetails.header_sample_rate || wavHeader?.sampleRate || 360,
+            target_sample_rate: 360,
+            original_duration_seconds: errDetails.original_duration_seconds || wavHeader?.durationSec || 10,
+            channels: errDetails.channels || wavHeader?.channels || 1,
+            selected_channel: ch,
+            bit_depth: errDetails.bit_depth || wavHeader?.bitDepth || 16,
+            polarity_inverted: inv,
+            suggested_invert_polarity: Boolean(errDetails.suggested_invert_polarity),
+            num_samples_original: errDetails.num_samples_original || 0,
+            num_samples_resampled: 0,
+            ecg_likeness: errDetails,
+            resampled_signal: [],
+          });
+          setAnalyzeData(null);
+          setCurrentStep(2);
+          return;
+        }
         const detail = decodeJson.error?.message || decodeJson.detail || 'WAV validation failed';
         throw new Error(detail);
       }
@@ -228,8 +350,15 @@ export const UploadEcgView: React.FC<UploadEcgViewProps> = ({ onOpenBeatInCheckH
   const handleResetFlow = () => {
     setCurrentStep(1);
     setSelectedFile(null);
+    setWavHeader(null);
+    setDropZoneState('idle');
+    setDropZoneError(undefined);
     setDecodeData(null);
     setAnalyzeData(null);
+    setGateFailedDetails(null);
+    setSelectedChannel(0);
+    setInvertPolarity(false);
+    setFsOverride(null);
     setDetectedPeaks([]);
     setOriginalPeaks([]);
     setUrgentSymptoms([]);
@@ -239,288 +368,386 @@ export const UploadEcgView: React.FC<UploadEcgViewProps> = ({ onOpenBeatInCheckH
     setErrorMsg(null);
   };
 
+  const rfBadge = modelF1s.rf !== undefined ? `Macro-F1 ${fmt.score(modelF1s.rf)}` : 'Primary Model';
+  const cnnBadge = modelF1s.cnn !== undefined ? `Macro-F1 ${fmt.score(modelF1s.cnn)}` : 'Deep Learning';
+
   return (
     <div className="upload-view-container">
       {/* Header */}
       <header className="upload-header">
-        <h2>
-          <UploadCloud size={28} /> Upload ECG (WAV) Pipeline
-        </h2>
+        <div className="upload-header-top">
+          <h2>
+            <UploadCloud size={28} aria-hidden="true" /> Upload ECG (WAV) Pipeline
+          </h2>
+          <span className="privacy-pill">
+            <Lock size={13} aria-hidden="true" /> Processed in memory. Nothing is stored.
+          </span>
+        </div>
         <p>
           Stateless 5-step single-lead ECG audio analyzer with automated 360 Hz resampling,
-          Pan-Tompkins R-peak detection, multi-beat rhythm screening, and evaluation guidance.
+          Pan-Tompkins R-peak detection, multi-beat rhythm screening, and plain-language guidance.
         </p>
       </header>
 
-      {/* Stepper Navigation */}
-      <nav className="stepper-nav" aria-label="ECG Pipeline Stepper">
-        <button
-          type="button"
-          className={`step-item ${currentStep === 1 ? 'active' : ''} ${currentStep > 1 ? 'completed' : ''}`}
-          onClick={() => setCurrentStep(1)}
-        >
-          <span className="step-badge">{currentStep > 1 ? '✓' : '1'}</span>
-          <span className="step-title">1. Upload WAV</span>
-        </button>
-        <div className="stepper-separator" />
-
-        <button
-          type="button"
-          className={`step-item ${currentStep === 2 ? 'active' : ''} ${currentStep > 2 ? 'completed' : ''}`}
-          onClick={() => analyzeData && setCurrentStep(2)}
-          disabled={!analyzeData}
-        >
-          <span className="step-badge">{currentStep > 2 ? '✓' : '2'}</span>
-          <span className="step-title">2. Signal Quality</span>
-        </button>
-        <div className="stepper-separator" />
-
-        <button
-          type="button"
-          className={`step-item ${currentStep === 3 ? 'active' : ''} ${currentStep > 3 ? 'completed' : ''}`}
-          onClick={() => analyzeData && setCurrentStep(3)}
-          disabled={!analyzeData}
-        >
-          <span className="step-badge">{currentStep > 3 ? '✓' : '3'}</span>
-          <span className="step-title">3. R-Peak Review</span>
-        </button>
-        <div className="stepper-separator" />
-
-        <button
-          type="button"
-          className={`step-item ${currentStep === 4 ? 'active' : ''} ${currentStep > 4 ? 'completed' : ''}`}
-          onClick={() => analyzeData && setCurrentStep(4)}
-          disabled={!analyzeData}
-        >
-          <span className="step-badge">{currentStep > 4 ? '✓' : '4'}</span>
-          <span className="step-title">4. Rhythm & Beats</span>
-        </button>
-        <div className="stepper-separator" />
-
-        <button
-          type="button"
-          className={`step-item ${currentStep === 5 ? 'active' : ''}`}
-          onClick={() => analyzeData && setCurrentStep(5)}
-          disabled={!analyzeData}
-        >
-          <span className="step-badge">5</span>
-          <span className="step-title">5. Guidance</span>
-        </button>
-      </nav>
+      {/* Shared 5-Step Stepper */}
+      <Stepper
+        currentStep={currentStep}
+        maxCompletedStep={analyzeData ? 5 : decodeData ? 2 : 1}
+        onSelectStep={(s) => {
+          if (s === 1 || (s === 2 && decodeData) || analyzeData) {
+            setCurrentStep(s);
+          }
+        }}
+      />
 
       {/* Error Banner */}
       {errorMsg && (
-        <div
-          role="alert"
-          style={{
-            padding: '12px 16px',
-            backgroundColor: '#fdeeee',
-            border: '1px solid #f5a6a6',
-            borderRadius: '6px',
-            color: '#721c24',
-            display: 'flex',
-            alignItems: 'center',
-            gap: '8px',
-            fontSize: '13px',
-          }}
-        >
-          <AlertTriangle size={18} />
-          <span>{errorMsg}</span>
-        </div>
+        <InlineAlert severity="error" title="Action Required">
+          {errorMsg}
+        </InlineAlert>
       )}
 
-      {/* STEP 1: UPLOAD WAV */}
-      {currentStep === 1 && (
-        <section className="upload-card" aria-labelledby="step1-title">
-          <h3 id="step1-title" style={{ fontFamily: 'var(--font-serif)', fontSize: '18px' }}>
-            Step 1: Select or Upload ECG Audio Recording
-          </h3>
-          <p style={{ color: 'var(--color-text-muted)', fontSize: '13px' }}>
-            Upload a single-lead or two-lead WAV audio file (5.0 to 60.0 seconds, up to 10 MB).
-            Arbitrary sampling rates (100 Hz to 48 kHz) will be polyphase-resampled to the MIT-BIH 360 Hz baseline.
-          </p>
+      {/* Two-Column Frame: Main Content + Sticky 320px Session Summary Rail */}
+      <div className="upload-two-col-layout">
+        <div className="upload-main-column">
+          {/* STEP 1: ADD FILE */}
+          {currentStep === 1 && (
+            <section className="upload-card" aria-labelledby="step1-title">
+              <h3 id="step1-title" style={{ fontFamily: 'var(--font-heading)', fontSize: '20px', margin: 0 }}>
+                Step 1: Add file
+              </h3>
+              <p style={{ color: 'var(--color-text-muted)', fontSize: 'var(--font-size-sm)', margin: 0 }}>
+                Add an uncompressed WAV ECG recording (5.0 to 60.0 s, 100 Hz to 48 kHz, max 10 MB).
+                Header metadata is checked immediately in your browser before any upload.
+              </p>
 
-          {/* Drag & Drop Box */}
-          <div
-            className="upload-dropzone"
-            onClick={() => fileInputRef.current?.click()}
-            role="button"
-            tabIndex={0}
-            onKeyDown={(e) => e.key === 'Enter' && fileInputRef.current?.click()}
-          >
-            <input
-              type="file"
-              ref={fileInputRef}
-              onChange={handleFileChange}
-              accept=".wav,audio/wav"
-              style={{ display: 'none' }}
-              aria-label="Upload WAV File"
-            />
-            <FileAudio size={42} className="upload-dropzone-icon" />
-            <p style={{ fontWeight: 600, fontSize: '14px', margin: 0 }}>
-              {selectedFile ? selectedFile.name : 'Click to select or drag and drop a WAV file'}
-            </p>
-            <span style={{ fontSize: '12px', color: 'var(--color-text-muted)' }}>
-              {selectedFile
-                ? `${(selectedFile.size / 1024).toFixed(1)} KB selected`
-                : 'Supports 16/24-bit PCM, 32-bit float WAV (Max 10 MB)'}
-            </span>
-          </div>
+              {/* 5-State DropZone + Immediate FileChip */}
+              <DropZone
+                state={dropZoneState}
+                errorMessage={dropZoneError}
+                onFileSelected={handleFileSelected}
+                selectedContent={
+                  selectedFile && wavHeader ? (
+                    <FileChip
+                      filename={wavHeader.filename}
+                      sizeBytes={wavHeader.sizeBytes}
+                      durationSec={wavHeader.durationSec}
+                      sampleRateHz={wavHeader.sampleRate}
+                      channels={wavHeader.channels}
+                      bitDepth={wavHeader.bitDepth}
+                      onReplace={() => {
+                        setDropZoneState('idle');
+                        setSelectedFile(null);
+                      }}
+                      onRemove={handleRemoveFile}
+                    />
+                  ) : undefined
+                }
+              />
 
-          {/* Quick Demo Samples */}
-          <div>
-            <label style={{ fontSize: '12px', fontWeight: 600, textTransform: 'uppercase' }}>
-              Or Test Immediately with a MIT-BIH Demo Recording:
-            </label>
-            <div className="demo-chips-container">
-              {Array.isArray(demoList) && demoList.map((demo) => (
-                <button
-                  type="button"
-                  key={demo.id}
-                  className="demo-chip"
-                  onClick={() => handleSelectDemo(demo.id)}
+              {/* Demo Recordings (Non-Diagnostic Names) */}
+              <div>
+                <span className="section-micro-label">Or try a MIT-BIH demo recording:</span>
+                <div className="demo-chips-container">
+                  {Array.isArray(demoList) &&
+                    demoList.map((demo) => (
+                      <button
+                        type="button"
+                        key={demo.id}
+                        className="demo-chip"
+                        onClick={() => handleSelectDemo(demo.id)}
+                        disabled={isLoading}
+                      >
+                        ▶ {demo.label}
+                      </button>
+                    ))}
+                </div>
+              </div>
+
+              {/* Model & Experiment RadioCardGroups (No native selects) */}
+              <div className="upload-radiogroups-stack">
+                <RadioCardGroup
+                  name="ecg-model"
+                  legend="Inference Model"
+                  value={model}
+                  onChange={setModel}
+                  options={[
+                    {
+                      value: 'Random Forest',
+                      title: 'Random Forest',
+                      badge: rfBadge,
+                      description: 'Interpretable tree ensemble using beat morphology and RR intervals.',
+                    },
+                    {
+                      value: '1D-CNN',
+                      title: '1D-CNN',
+                      badge: cnnBadge,
+                      description: 'Convolutional neural network operating directly on normalized waveform.',
+                    },
+                  ]}
+                />
+
+                <RadioCardGroup
+                  name="ecg-timeline"
+                  legend="Experiment Mode"
+                  value={timelineMode}
+                  onChange={setTimelineMode}
+                  options={[
+                    {
+                      value: 'phase2_offline',
+                      title: 'Offline (Recommended)',
+                      badge: 'R-90 .. R+109',
+                      description: 'Uses waveform and beats before and after each R-peak (302.8 ms lookahead).',
+                    },
+                    {
+                      value: 'phase4_causal',
+                      title: 'Causal',
+                      badge: 'R-199 .. R',
+                      description: 'Uses only past signal and past RR intervals (0 ms lookahead).',
+                    },
+                  ]}
+                />
+              </div>
+
+              {/* Collapsible Guide: What file do I need? */}
+              <Accordion title="What file do I need?">
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', lineHeight: 1.5 }}>
+                  <p style={{ margin: 0 }}>
+                    This analyzer expects an <strong>ECG waveform stored as a WAV audio file</strong> (not a stethoscope heart-sound recording).
+                  </p>
+                  <ul style={{ margin: 0, paddingLeft: '20px' }}>
+                    <li><strong>Example 1 (Supported):</strong> Single-lead ECG exported at 360 Hz or 500 Hz as 16-bit PCM WAV.</li>
+                    <li><strong>Example 2 (Supported):</strong> Two-lead wearable WAV exported at 44,100 Hz (channel selectable in Step 2).</li>
+                    <li><strong>Example 3 (Rejected):</strong> MP3 audio, microphone voice recordings, or acoustic phonocardiogram (heart-sound) clips.</li>
+                  </ul>
+                </div>
+              </Accordion>
+
+              <StepFooter
+                onNext={() => handleAnalyzeFile()}
+                nextLabel={isLoading ? 'Checking signal...' : 'Check signal'}
+                nextDisabled={!selectedFile || isLoading}
+                disabledReason={!selectedFile ? 'Add a valid WAV file to continue' : undefined}
+                isLoading={isLoading}
+              />
+            </section>
+          )}
+
+          {/* STEP 2: CHECK SIGNAL */}
+          {currentStep === 2 && decodeData && (
+            <section className="upload-card" aria-labelledby="step2-title">
+              <h3 id="step2-title" style={{ fontFamily: 'var(--font-heading)', fontSize: '20px', margin: 0 }}>
+                Step 2: Check signal
+              </h3>
+
+              {/* Plain-Language Verdict Banner */}
+              {decodeData.ecg_likeness.passed && analyzeData ? (
+                <InlineAlert severity="success" title="This looks like an ECG">
+                  Signal passed spectral energy, zero-crossing rate, and physiological peak spacing checks.
+                  Resampled cleanly to {decodeData.target_sample_rate} Hz.
+                </InlineAlert>
+              ) : (
+                <InlineAlert
+                  severity="error"
+                  title={`This does not look like an ECG: ${(
+                    gateFailedDetails?.failed_checks || decodeData.ecg_likeness.failed_checks
+                  ).join(', ')}`}
                 >
-                  ▶ {demo.label}
-                </button>
-              ))}
-            </div>
-          </div>
+                  <div>
+                    <p style={{ margin: '0 0 8px 0' }}>
+                      Adjust the channel, polarity, or sample rate controls below, or try one of the MIT-BIH demo recordings:
+                    </p>
+                    <div className="demo-chips-container">
+                      {Array.isArray(demoList) &&
+                        demoList.map((demo) => (
+                          <button
+                            type="button"
+                            key={`step2-demo-${demo.id}`}
+                            className="demo-chip"
+                            onClick={async () => {
+                              await handleSelectDemo(demo.id);
+                            }}
+                          >
+                            ▶ {demo.label}
+                          </button>
+                        ))}
+                    </div>
+                  </div>
+                </InlineAlert>
+              )}
 
-          {/* Pipeline Options */}
-          <div className="upload-controls-grid">
-            <div className="form-group">
-              <label htmlFor="model-select">Inference Model</label>
-              <select
-                id="model-select"
-                value={model}
-                onChange={(e) => setModel(e.target.value as 'Random Forest' | '1D-CNN')}
-              >
-                <option value="Random Forest">Random Forest (Primary DS2 F1: 0.3860)</option>
-                <option value="1D-CNN">1D-CNN (Primary DS2 F1: 0.2855)</option>
-              </select>
-            </div>
+              {/* Polarity Auto-Suggestion */}
+              {decodeData.suggested_invert_polarity && !invertPolarity && (
+                <InlineAlert
+                  severity="warning"
+                  title="Upside-down R-peaks detected"
+                  action={
+                    <button
+                      type="button"
+                      className="btn-secondary"
+                      onClick={() => {
+                        setInvertPolarity(true);
+                        handleAnalyzeFile({ invert: true });
+                      }}
+                    >
+                      Invert Polarity
+                    </button>
+                  }
+                >
+                  Negative deflections are stronger than positive peaks. Inverting polarity may improve detection.
+                </InlineAlert>
+              )}
 
-            <div className="form-group">
-              <label htmlFor="timeline-select">Timeline Mode</label>
-              <select
-                id="timeline-select"
-                value={timelineMode}
-                onChange={(e) => setTimelineMode(e.target.value as 'phase2_offline' | 'phase4_causal')}
-              >
-                <option value="phase2_offline">Phase 2 Offline (R-90 .. R+109, 302.8ms Latency)</option>
-                <option value="phase4_causal">Phase 4 Causal (R-199 .. R, 0ms Latency)</option>
-              </select>
-            </div>
-          </div>
-
-          {/* Actions */}
-          <div className="step-actions">
-            <span style={{ fontSize: '12px', color: 'var(--color-text-muted)' }}>
-              Stateless in-memory processing: zero disk retention.
-            </span>
-            <button
-              type="button"
-              className="btn-primary"
-              onClick={handleAnalyzeFile}
-              disabled={!selectedFile || isLoading}
-            >
-              <Play size={16} /> {isLoading ? 'Analyzing Recording...' : 'Decode & Analyze ECG'}
-            </button>
-          </div>
-        </section>
-      )}
-
-      {/* STEP 2: SIGNAL QUALITY & ECG-LIKENESS GATE */}
-      {currentStep === 2 && decodeData && analyzeData && (
-        <section className="upload-card" aria-labelledby="step2-title">
-          <h3 id="step2-title" style={{ fontFamily: 'var(--font-serif)', fontSize: '18px' }}>
-            Step 2: Signal Quality & Heuristic ECG-Likeness Verification
-          </h3>
-          <p style={{ color: 'var(--color-text-muted)', fontSize: '13px' }}>
-            The intake gate evaluated spectral energy concentration, zero-crossing rate (ZCR),
-            and physiological cardiac spacing to verify authentic ECG characteristics.
-          </p>
-
-          {/* Metrics Grid */}
-          <div className="metrics-grid">
-            <div className="metric-stat-card">
-              <span className="label">Spectral Band Energy (0.5 - 40 Hz)</span>
-              <span className="value">
-                {(decodeData.ecg_likeness.band_energy_ratio * 100).toFixed(1)}%
-              </span>
-              <span className="status status-pass">✓ Threshold: ≥ 50.0% (PASSED)</span>
-            </div>
-
-            <div className="metric-stat-card">
-              <span className="label">Zero-Crossing Rate (ZCR)</span>
-              <span className="value">
-                {decodeData.ecg_likeness.zero_crossing_rate.toFixed(3)}
-              </span>
-              <span className="status status-pass">✓ Threshold: ≤ 0.150 (PASSED)</span>
-            </div>
-
-            <div className="metric-stat-card">
-              <span className="label">Cardiac Peaks Detected</span>
-              <span className="value">
-                {decodeData.ecg_likeness.detected_peak_count}
-              </span>
-              <span className="status status-pass">✓ Spacing: 30 - 220 bpm (PASSED)</span>
-            </div>
-
-            <div className="metric-stat-card">
-              <span className="label">Resampling & Timing</span>
-              <span className="value">
-                {decodeData.original_sample_rate} Hz → 360 Hz
-              </span>
-              <span style={{ fontSize: '12px', color: 'var(--color-text-muted)' }}>
-                Duration: {decodeData.original_duration_seconds}s ({decodeData.num_samples_resampled} samples)
-              </span>
-            </div>
-          </div>
-
-          {/* Resampled Signal Preview */}
-          <div>
-            <h4 style={{ fontSize: '13px', fontWeight: 600, marginBottom: '6px' }}>
-              Full Resampled Waveform Trace (360 Hz)
-            </h4>
-            <div className="waveform-canvas-box">
-              <svg
-                className="waveform-svg"
-                viewBox={`0 0 ${analyzeData.signal_samples.length} 100`}
-                preserveAspectRatio="none"
-              >
-                {/* Baseline grid */}
-                <line
-                  x1="0"
-                  y1="50"
-                  x2={analyzeData.signal_samples.length}
-                  y2="50"
-                  stroke="#e0dacf"
-                  strokeDasharray="4 4"
+              {/* Gate Metrics as Gauges */}
+              <div className="gauges-grid">
+                <Gauge
+                  label="ECG Band Energy (0.5–40 Hz)"
+                  value={decodeData.ecg_likeness.band_energy_ratio}
+                  threshold={0.5}
+                  thresholdType="min"
+                  formatter={(v) => `${(v * 100).toFixed(1)}%`}
+                  whyItMatters="Authentic ECG waves carry most of their energy between 0.5 and 40 Hz. Speech or music falls outside this band."
                 />
-                {/* Waveform path */}
-                <polyline
-                  fill="none"
-                  stroke="#386659"
-                  strokeWidth="1.5"
-                  points={analyzeData.signal_samples
-                    .map((val, idx) => `${idx},${50 - val * 22}`)
-                    .join(' ')}
+                <Gauge
+                  label="Zero-Crossing Rate (ZCR)"
+                  value={decodeData.ecg_likeness.zero_crossing_rate}
+                  threshold={0.15}
+                  thresholdType="max"
+                  formatter={(v) => v.toFixed(3)}
+                  whyItMatters="High zero-crossing rates indicate high-frequency static or acoustic noise rather than clean heartbeats."
                 />
-              </svg>
-            </div>
-          </div>
+                <Gauge
+                  label="Flatline / Dropout Fraction"
+                  value={decodeData.ecg_likeness.flatline_fraction ?? 0}
+                  threshold={0.2}
+                  thresholdType="max"
+                  formatter={(v) => `${(v * 100).toFixed(1)}%`}
+                  whyItMatters="Checks whether contacts dropped out or flatlined during the recording."
+                />
+              </div>
 
-          <div className="step-actions">
-            <button type="button" className="btn-secondary" onClick={() => setCurrentStep(1)}>
-              <ChevronLeft size={16} /> Back to Upload
-            </button>
-            <button type="button" className="btn-primary" onClick={() => setCurrentStep(3)}>
-              Next: Review R-Peaks <ChevronRight size={16} />
-            </button>
-          </div>
-        </section>
-      )}
+              {/* File Facts Table */}
+              <div className="file-facts-card">
+                <span className="section-micro-label">File Facts & Resampling</span>
+                <table className="file-facts-table">
+                  <tbody>
+                    <tr>
+                      <th>Effective Sample Rate</th>
+                      <td className="tabular-nums">
+                        {decodeData.original_sample_rate} Hz → {decodeData.target_sample_rate} Hz
+                      </td>
+                      <th>Channels</th>
+                      <td>
+                        {decodeData.channels === 1 ? '1 (Mono)' : `${decodeData.channels} (Channel ${selectedChannel + 1} active)`}
+                      </td>
+                    </tr>
+                    <tr>
+                      <th>Bit Depth</th>
+                      <td className="tabular-nums">{decodeData.bit_depth ?? 16}-bit</td>
+                      <th>Duration</th>
+                      <td className="tabular-nums">{decodeData.original_duration_seconds} s ({decodeData.num_samples_original.toLocaleString()} samples)</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+
+              {/* Signal Controls: Channel, Polarity, fs Override */}
+              <div className="signal-controls-bar">
+                {decodeData.channels > 1 && (
+                  <div className="signal-control-item">
+                    <label htmlFor="channel-select">Channel</label>
+                    <select
+                      id="channel-select"
+                      value={selectedChannel}
+                      onChange={(e) => {
+                        const ch = Number(e.target.value);
+                        setSelectedChannel(ch);
+                        handleAnalyzeFile({ channel: ch });
+                      }}
+                    >
+                      {Array.from({ length: decodeData.channels }).map((_, idx) => (
+                        <option key={idx} value={idx}>
+                          Channel {idx + 1}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                )}
+
+                <label className="signal-control-checkbox">
+                  <input
+                    type="checkbox"
+                    checked={invertPolarity}
+                    onChange={(e) => {
+                      const inv = e.target.checked;
+                      setInvertPolarity(inv);
+                      handleAnalyzeFile({ invert: inv });
+                    }}
+                  />
+                  <span>Invert polarity (−1×)</span>
+                </label>
+
+                <div className="signal-control-item">
+                  <label htmlFor="fs-override-input">Sample Rate Override (Hz)</label>
+                  <div style={{ display: 'flex', gap: '6px', alignItems: 'center' }}>
+                    <input
+                      id="fs-override-input"
+                      type="number"
+                      min={100}
+                      max={48000}
+                      placeholder={String(decodeData.header_sample_rate || decodeData.original_sample_rate)}
+                      value={fsOverride ?? ''}
+                      onChange={(e) => {
+                        const val = e.target.value ? Number(e.target.value) : null;
+                        setFsOverride(val);
+                      }}
+                      style={{ width: '96px' }}
+                    />
+                    <button
+                      type="button"
+                      className="btn-secondary"
+                      onClick={() => handleAnalyzeFile({ fs: fsOverride })}
+                      disabled={isLoading}
+                    >
+                      Apply
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              {fsOverride !== null && fsOverride !== decodeData.header_sample_rate && (
+                <InlineAlert severity="warning" title="Sample Rate Override Active">
+                  Timing, heart rate, and QRS widths are now calculated using {fsOverride} Hz instead of the file header rate ({decodeData.header_sample_rate} Hz).
+                </InlineAlert>
+              )}
+
+              {/* Read-Only EcgViewer with Axes, Grid & Units */}
+              {analyzeData && analyzeData.signal_samples.length > 0 && (
+                <div>
+                  <span className="section-micro-label">Decoded 360 Hz Signal Preview (Read-Only)</span>
+                  <EcgViewer
+                    signal={analyzeData.signal_samples}
+                    sampleRate={360}
+                    mode="readonly"
+                    height={210}
+                  />
+                </div>
+              )}
+
+              <StepFooter
+                onBack={() => setCurrentStep(1)}
+                backLabel="Back: Add file"
+                onNext={() => setCurrentStep(3)}
+                nextLabel="Review R-peaks"
+                nextDisabled={!decodeData.ecg_likeness.passed || !analyzeData}
+                disabledReason={
+                  !decodeData.ecg_likeness.passed
+                    ? 'Signal must pass ECG check to continue'
+                    : undefined
+                }
+              />
+            </section>
+          )}
 
       {/* STEP 3: R-PEAK REVIEW & EDITOR */}
       {currentStep === 3 && analyzeData && (
@@ -1198,6 +1425,61 @@ export const UploadEcgView: React.FC<UploadEcgViewProps> = ({ onOpenBeatInCheckH
           </div>
         </section>
       )}
+        </div>
+
+        {/* Sticky 320px Session Summary Rail */}
+        <aside className="session-summary-rail" aria-label="Session summary">
+          <details className="session-rail-details" open>
+            <summary className="session-rail-header">
+              <span>Session Summary</span>
+              <span className="session-rail-status">
+                {analyzeData ? 'Analysed' : decodeData ? 'Decoded' : selectedFile ? 'File ready' : 'Idle'}
+              </span>
+            </summary>
+
+            <div className="session-rail-body">
+              <div className="session-rail-row">
+                <span className="rail-label">File</span>
+                <span className="rail-val">{selectedFile ? selectedFile.name : 'None'}</span>
+              </div>
+              <div className="session-rail-row">
+                <span className="rail-label">Duration / Rate</span>
+                <span className="rail-val tabular-nums">
+                  {wavHeader?.durationSec !== undefined
+                    ? `${wavHeader.durationSec.toFixed(1)} s @ ${fsOverride || wavHeader.sampleRate} Hz`
+                    : decodeData
+                    ? `${decodeData.original_duration_seconds} s @ ${decodeData.original_sample_rate} Hz`
+                    : '—'}
+                </span>
+              </div>
+              <div className="session-rail-row">
+                <span className="rail-label">Channel / Polarity</span>
+                <span className="rail-val">
+                  Ch {selectedChannel + 1} {invertPolarity ? '(Inverted)' : '(Normal)'}
+                </span>
+              </div>
+              <div className="session-rail-row">
+                <span className="rail-label">Model</span>
+                <span className="rail-val">{model}</span>
+              </div>
+              <div className="session-rail-row">
+                <span className="rail-label">Experiment</span>
+                <span className="rail-val">
+                  {timelineMode === 'phase2_offline' ? 'Offline (R-90..R+109)' : 'Causal (R-199..R)'}
+                </span>
+              </div>
+              <div className="session-rail-row">
+                <span className="rail-label">Peaks</span>
+                <span className="rail-val tabular-nums">
+                  {analyzeData
+                    ? `${detectedPeaks.length} (${Math.abs(detectedPeaks.length - originalPeaks.length)} edited)`
+                    : '—'}
+                </span>
+              </div>
+            </div>
+          </details>
+        </aside>
+      </div>
     </div>
   );
 };

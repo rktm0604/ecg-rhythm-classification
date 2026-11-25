@@ -293,6 +293,8 @@ export interface EcgLikenessMetrics {
   zero_crossing_rate: number;
   detected_peak_count: number;
   median_peak_interval_samples?: number | null;
+  flatline_fraction?: number;
+  clipping_fraction?: number;
   details: string;
 }
 
@@ -300,10 +302,14 @@ export interface WavDecodeResponse {
   valid: boolean;
   filename: string;
   original_sample_rate: number;
+  header_sample_rate?: number | null;
   target_sample_rate: number;
   original_duration_seconds: number;
   channels: number;
   selected_channel: number;
+  bit_depth?: number;
+  polarity_inverted?: boolean;
+  suggested_invert_polarity?: boolean;
   num_samples_original: number;
   num_samples_resampled: number;
   ecg_likeness: EcgLikenessMetrics;

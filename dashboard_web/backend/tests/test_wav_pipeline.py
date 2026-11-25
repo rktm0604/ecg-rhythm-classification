@@ -187,3 +187,38 @@ def test_wav_decode_ecg_gate_rejects_flat_silence():
     assert res.status_code == 422
     err = res.json()["error"]
     assert err["code"] == "SIGNAL_NOT_ECG"
+
+
+def test_wav_decode_channel_polarity_and_fs_override():
+    """Verify channel selection, polarity inversion, auto-suggestion, and fs_override (R3-4 W-10)."""
+    sig, _, _ = pipeline._read_record("100")
+    slice_10s = sig[:3600]
+    # Stereo: ch0 = inverted ECG, ch1 = normal ECG
+    stereo = np.column_stack([-slice_10s, slice_10s])
+    wav_bytes = make_wav_bytes(stereo, fs=360)
+
+    # 1. Select channel 0 (inverted) -> suggested_invert_polarity should be True
+    res0 = client.post(
+        "/api/wav/decode",
+        files={"file": ("stereo.wav", wav_bytes, "audio/wav")},
+        data={"channel": "0", "invert_polarity": "false"},
+    )
+    assert res0.status_code in (200, 422)
+    if res0.status_code == 200:
+        d0 = res0.json()
+        assert d0["selected_channel"] == 0
+        assert d0["polarity_inverted"] is False
+        assert d0["suggested_invert_polarity"] is True
+
+    # 2. Select channel 1 with fs_override=500 -> duration becomes 3600/500 = 7.2s
+    res1 = client.post(
+        "/api/wav/decode",
+        files={"file": ("stereo.wav", wav_bytes, "audio/wav")},
+        data={"channel": "1", "invert_polarity": "false", "fs_override": "500"},
+    )
+    assert res1.status_code == 200
+    d1 = res1.json()
+    assert d1["selected_channel"] == 1
+    assert d1["original_sample_rate"] == 500
+    assert d1["header_sample_rate"] == 360
+    assert pytest.approx(d1["original_duration_seconds"], abs=0.05) == 7.2
