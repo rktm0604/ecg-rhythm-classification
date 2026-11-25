@@ -277,6 +277,25 @@ class RhythmSummary(BaseModel):
     duration_seconds: float
 
 
+class RecommendationResponse(BaseModel):
+    triage_tier: str
+    title: str
+    urgency_level: str
+    primary_action: str
+    recommended_timeframe: str
+    clinical_rationale: list[str]
+    technical_notes: list[str]
+    symptom_escalation_applied: bool
+    symptoms_reported: list[str]
+    disclaimer: str
+
+
+class RecommendationRequest(BaseModel):
+    rhythm_summary: RhythmSummary
+    symptoms: list[str] = Field(default_factory=list)
+    signal_quality: Optional[float] = None
+
+
 class EcgAnalyzeResponse(BaseModel):
     filename: str
     duration_seconds: float
@@ -287,5 +306,7 @@ class EcgAnalyzeResponse(BaseModel):
     rhythm_summary: RhythmSummary
     beats: list[EcgBeatItem]
     signal_samples: list[float]
+    recommendation: Optional[RecommendationResponse] = None
+
 
 

@@ -11,9 +11,16 @@ from fastapi import APIRouter, File, Form, HTTPException, UploadFile
 import numpy as np
 
 from ..inference import inference_service
+from ..recommendation_engine import recommendation_engine
 from ..risk_engine import risk_engine
 from ..rpeak_detector import pan_tompkins_detector
-from ..schemas import EcgAnalyzeResponse, EcgBeatItem, RhythmSummary
+from ..schemas import (
+    EcgAnalyzeResponse,
+    EcgBeatItem,
+    RecommendationRequest,
+    RecommendationResponse,
+    RhythmSummary,
+)
 from ..signal_analysis import analyze_waveform
 from ..wav_processor import validate_and_decode_wav
 
@@ -205,6 +212,9 @@ async def analyze_ecg_recording(
         duration_seconds=round(duration_sec, 3),
     )
 
+    # Initial baseline recommendation (no symptoms reported yet)
+    rec_data = recommendation_engine.evaluate(rhythm_summary.model_dump())
+
     return EcgAnalyzeResponse(
         filename=filename,
         duration_seconds=round(duration_sec, 3),
@@ -215,4 +225,17 @@ async def analyze_ecg_recording(
         rhythm_summary=rhythm_summary,
         beats=beats,
         signal_samples=[round(float(v), 4) for v in signal_arr],
+        recommendation=RecommendationResponse(**rec_data),
     )
+
+
+@router.post("/recommendations", response_model=RecommendationResponse)
+def evaluate_symptom_recommendations(req: RecommendationRequest):
+    """Dynamically evaluates triage recommendations based on rhythm summary and patient symptom checklist."""
+    rec_data = recommendation_engine.evaluate(
+        rhythm_summary=req.rhythm_summary.model_dump(),
+        symptoms=req.symptoms,
+        signal_quality=req.signal_quality,
+    )
+    return RecommendationResponse(**rec_data)
+

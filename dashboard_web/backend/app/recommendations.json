@@ -1,0 +1,71 @@
+{
+  "triage_tiers": {
+    "ROUTINE": {
+      "title": "Routine Monitoring / Normal Screening",
+      "urgency_level": "low",
+      "primary_action": "No immediate clinical escalation indicated based on recorded single-lead rhythm strip. Continue routine healthcare checks.",
+      "recommended_timeframe": "Routine follow-up during next scheduled physical exam"
+    },
+    "ELECTIVE_CLINICAL_REVIEW": {
+      "title": "Elective Outpatient Clinical Review",
+      "urgency_level": "moderate",
+      "primary_action": "Schedule an elective outpatient consultation with a healthcare provider or cardiologist for clinical correlation and potential extended Holter monitoring.",
+      "recommended_timeframe": "Within 1 to 2 weeks"
+    },
+    "URGENT_EVALUATION": {
+      "title": "Urgent Medical Evaluation",
+      "urgency_level": "high",
+      "primary_action": "Prompt clinical evaluation required due to significant arrhythmia markers, high ectopic burden, brady/tachycardia, or prolonged pauses.",
+      "recommended_timeframe": "Same-day or next-day medical evaluation at an urgent care or cardiology clinic"
+    },
+    "EMERGENCY": {
+      "title": "Emergency Medical Evaluation (Immediate)",
+      "urgency_level": "critical",
+      "primary_action": "Seek immediate emergency medical attention (Call 911 / Local Emergency Services or proceed to the nearest Emergency Department).",
+      "recommended_timeframe": "Immediate / Emergency services"
+    }
+  },
+  "symptoms_definition": {
+    "chest_pain": {
+      "label": "Chest pain, pressure, tightness, or discomfort",
+      "is_red_flag": true,
+      "triage_escalation": "EMERGENCY",
+      "rationale": "Acute chest discomfort may indicate myocardial ischemia, acute coronary syndrome, or life-threatening cardiovascular pathology requiring immediate emergency assessment."
+    },
+    "syncope": {
+      "label": "Fainting (syncope), near-syncope, or sudden collapse",
+      "is_red_flag": true,
+      "triage_escalation": "EMERGENCY",
+      "rationale": "Syncope in conjunction with cardiac arrhythmia can herald severe hemodynamic compromise, high-grade AV block, or malignant ventricular arrhythmias."
+    },
+    "severe_dyspnea": {
+      "label": "Severe shortness of breath (dyspnea) at rest",
+      "is_red_flag": true,
+      "triage_escalation": "EMERGENCY",
+      "rationale": "Acute severe dyspnea at rest is a red-flag sign of acute heart failure, pulmonary embolism, or acute respiratory distress."
+    },
+    "palpitations": {
+      "label": "Noticeable racing, pounding, or fluttering heartbeat",
+      "is_red_flag": false,
+      "triage_escalation": "ELECTIVE_CLINICAL_REVIEW",
+      "rationale": "Symptomatic palpitations warrant elective outpatient evaluation and ambulatory rhythm monitoring to correlate symptoms with underlying rhythm."
+    }
+  },
+  "clinical_rules": {
+    "v_burden_urgent_pct": 10.0,
+    "v_burden_moderate_pct": 2.0,
+    "s_burden_moderate_pct": 5.0,
+    "bradycardia_severe_bpm": 45.0,
+    "bradycardia_mild_bpm": 50.0,
+    "tachycardia_severe_bpm": 130.0,
+    "tachycardia_mild_bpm": 100.0,
+    "pause_urgent_sec": 2.5,
+    "pause_moderate_sec": 2.0
+  },
+  "technical_blindspots": {
+    "f_recall_warning": "Fusion beats (F) have low test sensitivity (13.0% recall on DS2). Transitions between normal and ventricular beats may be misclassified as pure ectopic or normal.",
+    "q_recall_warning": "Unclassifiable beats (Q) have low representation and zero test recall (0.0% recall on DS2). Paced or severely distorted beats require manual review.",
+    "low_signal_quality_warning": "Signal quality metric is degraded (Q < 0.70). High baseline wander, quantization noise, or motion artifact may cause false positive peak detections or ectopic classifications."
+  },
+  "disclaimer": "Academic research prototype only. This software is NOT a certified medical diagnostic device, FDA-cleared, or CE-marked. It does not provide medical diagnosis, treatment recommendations, or clinical decisions. Never ignore or delay professional medical evaluation based on this output."
+}
