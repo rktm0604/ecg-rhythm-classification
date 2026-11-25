@@ -218,5 +218,6 @@ def validate_and_decode_wav(
         "num_samples_original": num_samples_orig,
         "num_samples_resampled": num_samples_resampled,
         "ecg_likeness": ecg_likeness,
+        "resampled_signal_array": resampled_signal,
         "resampled_signal": [round(float(v), 5) for v in resampled_signal],
     }

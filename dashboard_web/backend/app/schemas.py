@@ -246,3 +246,46 @@ class WavDecodeResponse(BaseModel):
     ecg_likeness: EcgLikenessMetrics
     resampled_signal: list[float]
 
+
+class EcgBeatItem(BaseModel):
+    beat_index: int
+    r_peak_sample: int
+    time_seconds: float
+    rr_prev: float
+    rr_next: Optional[float] = None
+    rr_local: float
+    predicted_class: str
+    probabilities: dict[str, float]
+    confidence: float
+    risk_score: float
+    risk_level: str
+    qrs_duration_ms: Optional[float] = None
+    morphology_score: Optional[float] = None
+    fwhm_ms: Optional[float] = None
+
+
+class RhythmSummary(BaseModel):
+    total_beats: int
+    mean_hr_bpm: float
+    min_hr_bpm: float
+    max_hr_bpm: float
+    class_counts: dict[str, int]
+    burden_percentages: dict[str, float]
+    max_risk_level: str
+    max_risk_score: float
+    pause_count: int
+    duration_seconds: float
+
+
+class EcgAnalyzeResponse(BaseModel):
+    filename: str
+    duration_seconds: float
+    sample_rate: int
+    total_samples: int
+    model_name: str
+    timeline_mode: str
+    rhythm_summary: RhythmSummary
+    beats: list[EcgBeatItem]
+    signal_samples: list[float]
+
+
